@@ -285,6 +285,18 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Manual verification:** Sign in, open Subscriptions, and check the card values against the API response. For the empty state, use an account with no subscriptions; for a populated state, create a subscription with the documented curl request and refresh the page. Simulate an API failure to check the error message and Retry button.
 
+### Subscription create and edit form
+
+**What it does:** Creates subscriptions and edits their editable fields through a responsive form. Selecting `trial` reveals a required trial-end date.
+
+**Why it exists:** Users need to accurately record recurring costs and trials, with validation that prevents invalid billing details from being saved.
+
+**Implementation:** `client/src/pages/SubscriptionFormPage.jsx` handles create/edit routes, loads existing records for editing, submits through the subscription API module, and displays load/save errors. `client/src/components/SubscriptionForm.jsx` owns form state and field validation. It mirrors server rules for names, categories, finite non-negative amounts, billing cycles, dates, status, trial end, integer reminder days (0-30), URL, payment method, and notes. Edit mode omits lifecycle status because status changes use the dedicated transition endpoint. Server `details` map back to their fields. `FormField` and the form controls use labels, `aria-invalid`, and associated error text. Successful saves return to the subscription list.
+
+**API surface:** Create uses `POST /api/subscriptions`; edit uses `GET /api/subscriptions/:id` followed by `PATCH /api/subscriptions/:id`. The payload and errors match [docs/API.md](docs/API.md).
+
+**Manual verification:** Open Subscriptions and select Add subscription. Submit an empty form to see required-field errors; choose Trial to reveal Trial ends, and try a date not after today/start date. Enter valid details and save. Open an existing subscription's edit form, change its amount, save, and confirm the updated card value.
+
 ### Auth context and protected routes
 
 **What it does:** Restores a saved session from `/api/auth/me`, exposes login/register/logout actions to the UI, and prevents unauthenticated access to the dashboard and subscription pages.

@@ -14,6 +14,8 @@ On the client, `client/src/App.jsx` owns route declarations and `AppLayout` prov
 
 The subscriptions page uses `useSubscriptions` to load API data and select loading, error, empty, or populated states. `SubscriptionCard` formats the computed billing properties returned by the server; cards do not recalculate business rules.
 
+`SubscriptionFormPage` loads an existing subscription only for edit routes, then passes data and server errors into `SubscriptionForm`. The form performs client-side constraint checks and submits either a create or partial-update request; lifecycle status remains on its dedicated action route.
+
 ## Startup and request lifecycle
 
 `server/src/server.js` imports the configured Express app, connects to MongoDB through `server/src/config/db.js`, and only then calls `listen`. `server/src/app.js` builds the Express middleware and route stack but does not open a socket, so it can be imported for testing.
