@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "lint": "eslint .",
     "test": "node --test",
+    "seed": "node src/scripts/seed.js",
     "format": "prettier --write ."
   },
   "engines": {
