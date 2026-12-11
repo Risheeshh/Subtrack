@@ -1,0 +1,53 @@
+# Architecture
+
+## Layers
+
+- **Configuration (`server/src/config`)** validates environment values and connects to MongoDB.
+- **Routes (`server/src/routes`)** map API paths to request handlers.
+- **Controllers** parse HTTP input and format responses without owning business rules.
+- **Services** implement business rules and coordinate model operations.
+- **Models (`server/src/models`)** define MongoDB document shape, indexes, and persistence constraints.
+- **Middleware (`server/src/middleware`)** handles cross-cutting request concerns such as authentication, validation, and errors.
+- **Client pages and components** render UI; hooks manage data loading; API modules centralize HTTP calls.
+
+## Startup and request lifecycle
+
+`server/src/server.js` imports the configured Express app, connects to MongoDB through `server/src/config/db.js`, and only then calls `listen`. `server/src/app.js` builds the Express middleware and route stack but does not open a socket, so it can be imported for testing.
+
+The health request lifecycle is:
+
+```text
+GET /api/health
+  -> Helmet, CORS, Morgan, JSON parser
+  -> health router
+  -> { success: true, data: { status: "ok" } }
+```
+
+For resource routes, the intended request lifecycle is:
+
+```text
+HTTP request -> route -> validation/auth middleware -> controller
+  -> service -> Mongoose model -> controller -> JSON response
+```
+
+Services keep business decisions out of HTTP handlers. Controllers translate between HTTP and service APIs. Mongoose models remain the persistence boundary.
+
+## Configuration and infrastructure
+
+`server/src/config/env.js` loads dotenv and validates `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` with Zod. Invalid configuration throws before the HTTP listener is opened. `server/src/config/db.js` owns the Mongoose connection.
+
+The app applies Helmet, CORS restricted to `CLIENT_ORIGIN`, Morgan request logging, and a 1 MB JSON body parser. `GET /api/health` is mounted at `/api/health`; it verifies that the HTTP app responds, while startup itself requires a successful MongoDB connection.
+
+## Error handling
+
+Centralized application errors, validation mapping, and unknown-route responses are added with the API's error-handling layer. The standard response envelope is:
+
+```json
+{ "success": true, "data": {} }
+```
+
+and errors will use:
+
+```json
+{ "success": false, "error": { "message": "..." } }
+```
