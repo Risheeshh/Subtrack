@@ -297,6 +297,18 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Manual verification:** Open Subscriptions and select Add subscription. Submit an empty form to see required-field errors; choose Trial to reveal Trial ends, and try a date not after today/start date. Enter valid details and save. Open an existing subscription's edit form, change its amount, save, and confirm the updated card value.
 
+### Subscription management actions
+
+**What it does:** Adds edit links, status transitions, and deletion to each subscription card. Trials can be activated, paused, or cancelled; active subscriptions can be paused or cancelled; paused subscriptions can be resumed or cancelled; cancelled subscriptions can be reactivated. Cancellation and deletion require confirmation.
+
+**Why it exists:** Users need to manage a subscription's lifecycle and remove obsolete records without accidentally making destructive changes.
+
+**Implementation:** `client/src/components/SubscriptionCard.jsx` presents actions appropriate to the current lifecycle state. `client/src/pages/SubscriptionsPage.jsx` calls the status and delete API methods, updates the list after successful responses, and reports success or failure with `Toast`. `ConfirmationDialog` uses a native modal dialog for cancellation/deletion confirmation. Cancellation timestamps and invalid transitions remain enforced by the server.
+
+**API surface:** Status changes use `PATCH /api/subscriptions/:id/status`; removal uses `DELETE /api/subscriptions/:id`. The UI follows the lifecycle and response contracts in [docs/API.md](docs/API.md).
+
+**Manual verification:** On a populated list, pause an active subscription and confirm its card offers Resume. Cancel it and confirm the dialog, then reactivate it. Try deleting another record, dismiss the confirmation and verify it remains; confirm deletion and verify it disappears. Check that successful and failed requests show an appropriate notification.
+
 ### Auth context and protected routes
 
 **What it does:** Restores a saved session from `/api/auth/me`, exposes login/register/logout actions to the UI, and prevents unauthenticated access to the dashboard and subscription pages.
