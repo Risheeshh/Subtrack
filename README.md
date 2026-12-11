@@ -123,9 +123,40 @@ curl.exe -i -X POST http://localhost:5000/api/health -H "Content-Type: applicati
 
 The first request returns 404 `Route not found`; the second returns 400 `Invalid JSON body`.
 
+### User authentication
+
+**What it does:** Registers accounts, verifies logins, and provides an authenticated profile endpoint using signed bearer tokens.
+
+**Why it exists:** Subscription data is private to each individual, so API requests need an identity boundary before user-owned resources are exposed.
+
+**Implementation:** `server/src/models/User.js` stores a unique, normalized email and a `select: false` password hash. `server/src/validators/auth.validators.js` checks and normalizes credentials. `server/src/middleware/validate.js` parses request input before controllers run. `server/src/routes/auth.routes.js` applies an authentication rate limit and wires endpoints through validation and `asyncHandler`. `server/src/services/auth.service.js` hashes passwords with bcrypt cost 12, compares credentials, signs JWTs, and returns a whitelisted user object. `server/src/middleware/auth.js` verifies bearer tokens and attaches `{ id }` to `req.user`; `server/src/controllers/auth.controller.js` returns the response envelope.
+
+Registration requires a trimmed name of 1-80 characters, a valid email of at most 254 characters, and a password of at least 8 characters and at most 72 UTF-8 bytes (bcrypt's input limit). Login requires a valid email and non-empty password. Duplicate email returns 409; invalid credentials and invalid/expired tokens return 401; malformed fields return 400 with field details. All `/api/auth` endpoints share a limit of 10 requests per 15 minutes. Responses expose only `id`, `name`, `email`, and `currency`; `passwordHash` is never returned.
+
+**API surface:**
+
+- `POST /api/auth/register` accepts `{ "name", "email", "password" }`; returns 201 with `{ "token", "user" }`.
+- `POST /api/auth/login` accepts `{ "email", "password" }`; returns 200 with `{ "token", "user" }`.
+- `GET /api/auth/me` accepts `Authorization: Bearer <token>`; returns 200 with the current public user.
+
+**Manual verification:** With MongoDB running and the server started, create a unique demo account:
+
+```powershell
+curl.exe -i -X POST http://localhost:5000/api/auth/register -H "Content-Type: application/json" --data-raw '{"name":"Demo User","email":"demo@example.com","password":"SecurePass123"}'
+```
+
+Log in and use the returned token to read the profile:
+
+```powershell
+$session = (curl.exe -sS -X POST http://localhost:5000/api/auth/login -H "Content-Type: application/json" --data-raw '{"email":"demo@example.com","password":"SecurePass123"}' | ConvertFrom-Json).data
+curl.exe -i http://localhost:5000/api/auth/me -H "Authorization: Bearer $($session.token)"
+```
+
+Use an unused email when running the registration command again; duplicate registration returns 409.
+
 ## Data model
 
-The user and subscription schemas will be documented here as they are introduced.
+`User` stores a required trimmed name (1-80 characters), unique lowercase trimmed email (up to 254 characters), a required bcrypt password hash excluded from ordinary queries, and a currency code defaulting to `INR`. Mongoose timestamps provide `createdAt` and `updatedAt`. The subscription schema and its index are documented as introduced.
 
 ## API reference
 
@@ -137,11 +168,11 @@ Subscription costs are intended to be normalized to monthly and yearly equivalen
 
 ## Error handling and validation
 
-The API configures a 1 MB JSON body limit and validates startup configuration with Zod. Request-level validation and centralized error responses will be covered as those layers are implemented. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request lifecycle.
+The API validates startup configuration and endpoint input with Zod. A shared error handler maps validation, Mongoose, JWT, and application errors into `{ "success": false, "error": { "message": "...", "details": [] } }`, with field details where relevant. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request lifecycle.
 
 ## Security
 
-The API currently uses Helmet security headers and a single configured CORS origin. Authenticated, user-scoped data access, password hashing, JWT handling, and auth rate limiting will be described as implemented.
+The API uses Helmet security headers, a single configured CORS origin, bcrypt password hashes (cost 12), JWT authentication, and a 10-requests-per-15-minutes limit on auth routes. Subscription queries will be scoped to the authenticated user as those endpoints are added.
 
 ## Development workflow
 

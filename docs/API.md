@@ -25,7 +25,80 @@ Manual check:
 curl.exe -i http://localhost:5000/api/health
 ```
 
-Additional endpoint documentation will be added alongside each API feature.
+## Authentication
+
+All three endpoints are subject to a limit of 10 requests per 15 minutes. Authentication errors use the standard error envelope.
+
+### `POST /api/auth/register`
+
+Request:
+
+```json
+{
+  "name": "Demo User",
+  "email": "demo@example.com",
+  "password": "SecurePass123"
+}
+```
+
+Name is trimmed and must be 1-80 characters. Email is normalized to lowercase and must be valid and at most 254 characters. Password must be at least 8 characters and at most 72 UTF-8 bytes.
+
+Success (`201`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "token": "<jwt>",
+    "user": {
+      "id": "<user-id>",
+      "name": "Demo User",
+      "email": "demo@example.com",
+      "currency": "INR"
+    }
+  }
+}
+```
+
+Invalid fields return `400` with field details. Existing email returns `409`.
+
+### `POST /api/auth/login`
+
+Request:
+
+```json
+{
+  "email": "demo@example.com",
+  "password": "SecurePass123"
+}
+```
+
+Success (`200`) returns the same `{ token, user }` data as registration. Invalid input returns `400`; invalid credentials return `401` without disclosing whether the email exists.
+
+### `GET /api/auth/me`
+
+Send `Authorization: Bearer <jwt>`. Success (`200`) returns:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "<user-id>",
+    "name": "Demo User",
+    "email": "demo@example.com",
+    "currency": "INR"
+  }
+}
+```
+
+Missing, invalid, expired, or orphaned tokens return `401`.
+
+Manual login and profile check:
+
+```powershell
+$session = (curl.exe -sS -X POST http://localhost:5000/api/auth/login -H "Content-Type: application/json" --data-raw '{"email":"demo@example.com","password":"SecurePass123"}' | ConvertFrom-Json).data
+curl.exe -i http://localhost:5000/api/auth/me -H "Authorization: Bearer $($session.token)"
+```
 
 ## Error responses
 

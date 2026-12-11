@@ -23,7 +23,7 @@ GET /api/health
   -> { success: true, data: { status: "ok" } }
 ```
 
-For resource routes, the intended request lifecycle is:
+For resource routes, the request lifecycle is:
 
 ```text
 HTTP request -> route -> validation/auth middleware -> controller
@@ -40,13 +40,13 @@ The app applies Helmet, CORS restricted to `CLIENT_ORIGIN`, Morgan request loggi
 
 ## Error handling
 
-Centralized application errors, validation mapping, and unknown-route responses are added with the API's error-handling layer. The standard response envelope is:
+The standard response envelope is:
 
 ```json
 { "success": true, "data": {} }
 ```
 
-and errors will use:
+and errors use:
 
 ```json
 { "success": false, "error": { "message": "..." } }
