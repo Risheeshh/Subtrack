@@ -267,7 +267,7 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Why it exists:** Keeping HTTP configuration and response unwrapping in one place prevents pages from duplicating transport details and gives future hooks a consistent API.
 
-**Implementation:** `client/src/App.jsx` defines React Router routes and `client/src/components/AppLayout.jsx` wraps pages with `Navbar`. `client/src/api/client.js` creates the Axios instance using `VITE_API_URL`, adds a stored bearer token to requests, and clears the token and redirects on 401. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` call their matching server endpoints and return envelope `data`. `client/src/utils/constants.js` holds client enum values and the session storage key; `client/src/utils/format.js` centralizes currency, dates, cycle labels, and relative day counts. Dashboard and subscriptions routes currently use temporary page placeholders, which are replaced by the feature UI below.
+**Implementation:** `client/src/App.jsx` defines React Router routes and `client/src/components/AppLayout.jsx` wraps pages with `Navbar`. The dashboard is lazy-loaded with an accessible loading fallback so its charting code does not inflate the initial application bundle. `client/src/api/client.js` creates the Axios instance using `VITE_API_URL`, adds a stored bearer token to requests, and clears the token and redirects on 401. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` call their matching server endpoints and return envelope `data`. `client/src/utils/constants.js` holds client enum values and the session storage key; `client/src/utils/format.js` centralizes currency, dates, cycle labels, and relative day counts.
 
 **Error behavior:** Axios rejects failed responses unchanged for page-level handling. A 401 clears the persisted token and navigates to `/login`; structured server field details remain available on `error.response.data.error.details`.
 
@@ -320,6 +320,18 @@ Check active-only totals against the subscription list, and verify alert orderin
 The bearer token is stored under `subtrack_token` in `localStorage`, as configured in `client/src/utils/constants.js`. This keeps sessions across refreshes but makes tokens accessible to JavaScript and therefore exposed if an XSS vulnerability occurs. See [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 **Manual verification:** Start the client, open `/dashboard` with no token and confirm it redirects to `/login`. Sign in with a valid account, refresh the page, and confirm the session is restored; sign out and confirm private routes redirect again.
+
+### Dashboard summary UI
+
+**What it does:** Shows active monthly and yearly spend, active-subscription and trial counts, trial monthly cost after conversion, category spending, and upcoming renewal/trial-ending alerts.
+
+**Why it exists:** The dashboard turns the existing per-user summary endpoint into an at-a-glance view of current commitments and dates that need attention.
+
+**Implementation:** `client/src/hooks/useSummary.js` loads the summary with stale-request protection, retry, and explicit error states. `client/src/pages/DashboardPage.jsx` formats totals using the signed-in user's currency and renders upcoming alerts with urgency and empty states. `client/src/components/SpendingByCategoryChart.jsx` renders a responsive Recharts bar chart plus a screen-reader text equivalent. Dashboard loading is code-split in `client/src/App.jsx`.
+
+**API surface:** Calls `GET /api/summary` through `client/src/api/summary.js`; the response shape and active/trial accounting are documented in [docs/API.md](docs/API.md).
+
+**Manual verification:** With subscriptions and trials in the account, compare dashboard totals and category values to the API response. Check that trials are excluded from current spend but shown in the trial count and pending monthly cost. Confirm alerts are ordered by urgency/date, the empty-alert message appears outside reminder windows, and a failed request offers Retry.
 
 ### Login and registration UI
 

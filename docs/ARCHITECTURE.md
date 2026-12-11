@@ -14,6 +14,8 @@ On the client, `client/src/App.jsx` owns route declarations and `AppLayout` prov
 
 The subscriptions page uses `useSubscriptions` to load API data and select loading, error, empty, or populated states. Its debounced name search, category/status filters, and sort controls map to the server list query. The hook ignores stale requests after filter changes. `SubscriptionCard` formats computed billing properties returned by the server; cards do not recalculate business rules.
 
+`DashboardPage` loads the per-user spending summary through `useSummary`, and presents summary stats, upcoming alerts, and a responsive category chart. The dashboard route is lazy-loaded so Recharts is not included in the initial client bundle.
+
 `SubscriptionFormPage` loads an existing subscription only for edit routes, then passes data and server errors into `SubscriptionForm`. The form performs client-side constraint checks and submits either a create or partial-update request; lifecycle status remains on its dedicated action route.
 
 `SubscriptionCard` exposes lifecycle-valid actions. `SubscriptionsPage` confirms cancellation and deletion, applies successful API mutations to the loaded list, and reports outcomes with accessible toasts; cancellation metadata and transition rules remain server-owned.
