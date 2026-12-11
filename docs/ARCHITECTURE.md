@@ -51,3 +51,5 @@ and errors will use:
 ```json
 { "success": false, "error": { "message": "..." } }
 ```
+
+`server/src/utils/asyncHandler.js` forwards rejected async route handlers to Express. `server/src/utils/AppError.js` carries an expected message and status code. `server/src/middleware/notFound.js` creates a JSON 404 through the same error flow. `server/src/middleware/errorHandler.js` maps Zod issues and Mongoose validation failures to 400 with field details, cast errors to 400, duplicate-key errors to 409, JWT errors to 401, invalid JSON to 400, and oversized JSON bodies to 413. Other exceptions return a generic 500; their stack is exposed only in development and logged to stderr. If headers have already been sent, the handler delegates the error to Express instead of writing a second response.

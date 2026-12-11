@@ -104,6 +104,25 @@ curl.exe -i http://localhost:5000/api/health
 
 For startup without a local `.env`, use `Copy-Item .env.example .env` from the `server` directory and configure `MONGODB_URI` and `JWT_SECRET`.
 
+### Centralized API errors
+
+**What it does:** Returns API errors using one JSON envelope, maps expected validation and persistence errors to client statuses, and turns unknown routes into JSON 404 responses.
+
+**Why it exists:** Callers need predictable status codes and field-level validation feedback without exposing internal exceptions or leaking whether another user's record exists.
+
+**Implementation:** Controllers and async routes can forward rejected promises through `server/src/utils/asyncHandler.js`. `server/src/utils/AppError.js` represents expected operational failures. `server/src/middleware/notFound.js` forwards an explicit 404, and `server/src/middleware/errorHandler.js` serializes errors after all routes. It maps Zod and Mongoose validation errors to 400, invalid Mongoose casts to 400, duplicate-key conflicts to 409, JWT errors to 401, malformed JSON to 400, oversized bodies to 413, and unknown exceptions to a generic 500. Validation responses include `details: [{ field, message }]`. Internal stacks are returned only in development; unexpected errors are written to stderr.
+
+**API surface:** Unknown routes and malformed bodies return `{ "success": false, "error": { "message": "..." } }`. Validation errors additionally return a `details` array. The middleware also forwards errors if a response has already started rather than attempting a second response.
+
+**Manual verification:** With the server running, check a missing route and a malformed JSON body:
+
+```powershell
+curl.exe -i http://localhost:5000/api/does-not-exist
+curl.exe -i -X POST http://localhost:5000/api/health -H "Content-Type: application/json" --data "{"
+```
+
+The first request returns 404 `Route not found`; the second returns 400 `Invalid JSON body`.
+
 ## Data model
 
 The user and subscription schemas will be documented here as they are introduced.
