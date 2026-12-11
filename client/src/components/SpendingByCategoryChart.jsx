@@ -22,7 +22,7 @@ export default function SpendingByCategoryChart({ categories, currency }) {
   return (
     <section
       aria-labelledby="category-spending-title"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <h2
         className="text-lg font-semibold text-slate-900"
@@ -36,10 +36,7 @@ export default function SpendingByCategoryChart({ categories, currency }) {
         </p>
       ) : (
         <>
-          <div
-            aria-hidden="true"
-            className="mt-4 h-72 w-full"
-          >
+          <div aria-hidden="true" className="mt-4 h-72 w-full">
             <ResponsiveContainer height="100%" width="100%">
               <BarChart
                 data={categories}

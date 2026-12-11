@@ -51,7 +51,7 @@ function UpcomingAlerts({ alerts, currency }) {
                 <p className="font-medium text-slate-900">{alert.name}</p>
                 <p className="mt-1 text-sm text-slate-500">
                   {alert.type === 'trial_ending' ? 'Trial ends' : 'Renews'}{' '}
-                  {formatDate(alert.date)} · {formatDaysUntil(alert.daysLeft)}
+                  {formatDate(alert.date)} - {formatDaysUntil(alert.daysLeft)}
                 </p>
               </div>
               <div className="flex items-center gap-3">

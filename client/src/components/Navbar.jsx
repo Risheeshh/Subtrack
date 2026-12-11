@@ -13,12 +13,12 @@ export default function Navbar() {
     <header className="border-b border-slate-200 bg-white">
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-2 px-4 py-4 sm:px-6 lg:px-8"
       >
         <NavLink className="text-xl font-bold tracking-tight text-indigo-700" to="/">
           SubTrack
         </NavLink>
-        <div className="flex items-center gap-2 sm:gap-6">
+        <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-6">
           {navigationLinks.map(({ to, label }) => (
             <NavLink
               className={({ isActive }) =>
