@@ -15,6 +15,7 @@ SubTrack helps people track recurring subscriptions and free trials, see their t
 - **Express 4 and Node.js** provide a layered JSON API.
 - **React 18 and Vite** power the client-side application and development server.
 - **Tailwind CSS** provides responsive utility-first styling.
+- **Recharts** renders the dashboard's category-spending chart.
 - **Zod** validates server configuration and request input.
 - **ESLint and Prettier** enforce code quality and consistent formatting.
 
@@ -28,12 +29,13 @@ React pages -> hooks -> API modules -> Express routes -> controllers
 The server separates HTTP handling, business rules, persistence, and validation. The client separates page composition, reusable UI, session state, and API access.
 
 ```text
-server/src/{config,constants,models,routes,controllers,services,middleware,validators,utils}
+server/src/{config,constants,models,routes,controllers,services,middleware,validators,utils,scripts}
 client/src/{api,components,context,hooks,pages,utils}
 docs/{ARCHITECTURE,API,DECISIONS,KNOWN_LIMITATIONS}.md
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request lifecycle details.
+See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for product and deployment boundaries.
 
 ## Getting started
 
@@ -68,6 +70,23 @@ npm run dev
 
 The API listens on port `5000` after it connects to MongoDB. Vite prints the client URL (normally `http://localhost:5173`).
 
+### Seed a local demo account
+
+The seed command creates a demo account and four representative subscriptions in the configured MongoDB database. It creates the user only when the email is unused, adds subscriptions only when that user has none, leaves existing account data untouched, and refuses to run with `NODE_ENV=production`.
+
+From `server`, after configuring `.env` and starting MongoDB:
+
+```powershell
+$env:SEED_NAME = "SubTrack Demo User"
+$env:SEED_EMAIL = "demo@example.com"
+$env:SEED_PASSWORD = Read-Host -Prompt "Choose a local demo password"
+$env:SEED_CURRENCY = "INR"
+npm run seed
+Remove-Item Env:SEED_NAME, Env:SEED_EMAIL, Env:SEED_PASSWORD, Env:SEED_CURRENCY -ErrorAction SilentlyContinue
+```
+
+The email and password are required; the name and currency default to `SubTrack Demo User` and `INR`. Seed credentials are used only by the seed command and should not be committed or reused for a production account.
+
 ## Environment variables
 
 | Variable | Package | Purpose |
@@ -79,6 +98,10 @@ The API listens on port `5000` after it connects to MongoDB. Vite prints the cli
 | `CLIENT_ORIGIN` | Server | Allowed browser origin for CORS |
 | `NODE_ENV` | Server | Runtime environment |
 | `VITE_API_URL` | Client | API base URL |
+| `SEED_NAME` | Server seed command | Optional demo account name |
+| `SEED_EMAIL` | Server seed command | Required email for the seed account |
+| `SEED_PASSWORD` | Server seed command | Required password; validated using registration rules |
+| `SEED_CURRENCY` | Server seed command | Optional three-letter display currency (default `INR`) |
 
 Never commit `.env` files or real credentials. Only example environment files belong in version control.
 
