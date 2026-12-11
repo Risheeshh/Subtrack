@@ -13,7 +13,6 @@ const subscriptionFields = {
   amount: z.number().finite().min(0),
   billingCycle: z.enum(BILLING_CYCLES),
   startDate: z.coerce.date(),
-  status: z.enum(SUBSCRIPTION_STATUSES).default('active'),
   trialEndsAt: z.coerce.date().optional(),
   reminderDaysBefore: z.number().int().min(0).max(30).default(3),
   paymentMethod: z.string().trim().max(100).optional(),
@@ -50,20 +49,39 @@ function validateTrialDates(subscription, context) {
 }
 
 export const createSubscriptionSchema = z
-  .object(subscriptionFields)
+  .object({
+    ...subscriptionFields,
+    status: z.enum(SUBSCRIPTION_STATUSES).default('active'),
+  })
   .strict()
   .superRefine(validateTrialDates);
 
 export const updateSubscriptionSchema = z
-  .object({
-    ...subscriptionFields,
-    status: z.enum(SUBSCRIPTION_STATUSES).optional(),
-  })
+  .object(subscriptionFields)
   .partial()
-  .strict();
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'At least one field must be provided',
+  });
 
 export const subscriptionStatusSchema = z
   .object({
     status: z.enum(TRANSITION_STATUSES),
+  })
+  .strict();
+
+export const subscriptionIdSchema = z
+  .object({
+    id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid subscription id'),
+  })
+  .strict();
+
+export const listSubscriptionsQuerySchema = z
+  .object({
+    status: z.enum(SUBSCRIPTION_STATUSES).optional(),
+    category: z.enum(SUBSCRIPTION_CATEGORIES).optional(),
+    search: z.string().trim().max(80).optional(),
+    sort: z.enum(['nextBilling', 'cost', 'name']).default('nextBilling'),
+    order: z.enum(['asc', 'desc']).default('asc'),
   })
   .strict();

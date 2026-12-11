@@ -1,0 +1,64 @@
+import * as subscriptionService from '../services/subscription.service.js';
+
+export async function createSubscription(req, res) {
+  const subscription = await subscriptionService.createSubscription(
+    req.user.id,
+    req.validated.body,
+  );
+
+  res.status(201).json({
+    success: true,
+    data: subscription,
+  });
+}
+
+export async function listSubscriptions(req, res) {
+  const subscriptions = await subscriptionService.listSubscriptions(
+    req.user.id,
+    req.validated.query,
+  );
+
+  res.json({
+    success: true,
+    data: subscriptions,
+  });
+}
+
+export async function getSubscription(req, res) {
+  const subscription = await subscriptionService.getSubscription(
+    req.user.id,
+    req.validated.params.id,
+  );
+
+  res.json({
+    success: true,
+    data: subscription,
+  });
+}
+
+export async function updateSubscription(req, res) {
+  const subscription = await subscriptionService.updateSubscription(
+    req.user.id,
+    req.validated.params.id,
+    req.validated.body,
+  );
+
+  res.json({
+    success: true,
+    data: subscription,
+  });
+}
+
+export async function deleteSubscription(req, res) {
+  await subscriptionService.deleteSubscription(
+    req.user.id,
+    req.validated.params.id,
+  );
+
+  res.json({
+    success: true,
+    data: {
+      deleted: true,
+    },
+  });
+}

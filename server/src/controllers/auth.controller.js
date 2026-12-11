@@ -1,7 +1,7 @@
 import * as authService from '../services/auth.service.js';
 
 export async function register(req, res) {
-  const session = await authService.register(req.body);
+  const session = await authService.register(req.validated.body);
 
   res.status(201).json({
     success: true,
@@ -10,7 +10,7 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-  const session = await authService.login(req.body);
+  const session = await authService.login(req.validated.body);
 
   res.json({
     success: true,

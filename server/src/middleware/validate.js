@@ -6,7 +6,10 @@ export default function validate(schema, source = 'body') {
       return next(result.error);
     }
 
-    req[source] = result.data;
+    req.validated = {
+      ...req.validated,
+      [source]: result.data,
+    };
     return next();
   };
 }
