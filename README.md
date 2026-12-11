@@ -166,6 +166,33 @@ Use an unused email when running the registration command again; duplicate regis
 
 **Verification:** Run `npm --prefix server run lint`. The schema is also checked with a future-dated trial payload and a trial payload missing `trialEndsAt`; the former parses and the latter returns field validation issues.
 
+### Subscription CRUD API
+
+**What it does:** Lets an authenticated user create, list, inspect, edit, and delete their own subscriptions. The list supports status/category filters, case-insensitive name search, and sort/order controls.
+
+**Why it exists:** One user-scoped API is the persistence foundation for the subscription-management UI and prevents an account from reading or changing another account's records.
+
+**Implementation:** `server/src/routes/subscription.routes.js` authenticates every route, validates path/body/query data, then wraps controllers with `asyncHandler`. `server/src/controllers/subscription.controller.js` translates requests to service calls and sends the response envelope. `server/src/services/subscription.service.js` applies owner ID to every read/update/delete filter; it escapes search input before building a case-insensitive name regex and merges partial updates with the current document before validating the complete subscription. Missing and foreign-owned records both return 404. List sort options are `name`, `cost`, and `nextBilling`; billing-derived sorting and computed response properties are completed by the billing feature.
+
+Creation validates all fields and assigns ownership from `req.user`, never from request data. Updates reject empty bodies and cannot change ownership or lifecycle status; use the status-transition endpoint for pause/cancel/reactivate. Deletion returns a success envelope with `{ "deleted": true }`. Zod errors return 400 with field details, malformed IDs return 400, unauthenticated requests return 401, and missing/foreign IDs return 404.
+
+**API surface:** `GET /api/subscriptions` accepts `status`, `category`, `search`, `sort=nextBilling|cost|name`, and `order=asc|desc`. `POST /api/subscriptions` creates a record. `GET`, `PATCH`, and `DELETE /api/subscriptions/:id` read, edit, and remove only the authenticated user's record. See [docs/API.md](docs/API.md) for bodies, response examples, and error codes.
+
+**Manual verification:** With the server and MongoDB running and an authenticated session, create a subscription, read it, update it, filter the list, and delete it:
+
+```powershell
+$session = (curl.exe -sS -X POST http://localhost:5000/api/auth/login -H "Content-Type: application/json" --data-raw '{"email":"demo@example.com","password":"SecurePass123"}' | ConvertFrom-Json).data
+$token = $session.token
+$created = (curl.exe -sS -X POST http://localhost:5000/api/subscriptions -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-raw '{"name":"Video Plan","category":"Entertainment","amount":299,"billingCycle":"monthly","startDate":"2026-01-15"}' | ConvertFrom-Json).data
+$id = $created._id
+curl.exe -i "http://localhost:5000/api/subscriptions?status=active&search=Video&sort=name" -H "Authorization: Bearer $token"
+curl.exe -i http://localhost:5000/api/subscriptions/$id -H "Authorization: Bearer $token"
+curl.exe -i -X PATCH http://localhost:5000/api/subscriptions/$id -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-raw '{"amount":349}'
+curl.exe -i -X DELETE http://localhost:5000/api/subscriptions/$id -H "Authorization: Bearer $token"
+```
+
+To confirm ownership isolation, request a record ID using a different user's token; it returns the same 404 as a nonexistent ID.
+
 ## Data model
 
 | Model | Fields and constraints |
@@ -179,7 +206,7 @@ See [docs/API.md](docs/API.md) for endpoint details and examples.
 
 ## Billing logic
 
-Subscription costs are intended to be normalized to monthly and yearly equivalents. Renewal dates will be calculated from the original billing anchor to avoid month-end drift; formulas and trial-conversion behavior will be documented as implemented.
+Subscription costs are normalized to monthly and yearly equivalents. Renewal dates are calculated from the original billing anchor to avoid month-end drift; formulas and trial-conversion behavior are documented in the billing feature.
 
 ## Error handling and validation
 

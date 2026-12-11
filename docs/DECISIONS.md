@@ -11,3 +11,9 @@
 - **Decision:** A trial end date must be strictly later than both the subscription start date and the current start of day.
 - **Alternatives:** Permit already-ended trial dates and convert them immediately; validate against only the start date.
 - **Reason:** Rejecting past dates prevents newly-created trials from starting in an ambiguous expired state. Comparing both dates keeps future-start subscriptions valid while ensuring a trial cannot already have ended.
+
+## Subscription ownership and search
+
+- **Decision:** Include the authenticated user ID directly in every subscription query and escape name-search terms before using them in a regular expression.
+- **Alternatives:** Fetch by subscription ID and check ownership afterward; accept regex syntax from callers.
+- **Reason:** A combined owner-and-ID filter avoids exposing whether a foreign record exists, while escaping search text makes it a literal substring search rather than a caller-controlled pattern.

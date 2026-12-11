@@ -32,6 +32,8 @@ HTTP request -> route -> validation/auth middleware -> controller
 
 Services keep business decisions out of HTTP handlers. Controllers translate between HTTP and service APIs. Mongoose models remain the persistence boundary.
 
+Subscription routes authenticate first, validate the route/query/body with Zod, and use only `req.user.id` as the owner filter. Reads, updates, and deletes include both the requested subscription ID and that owner ID in the database query, so foreign and missing resources share the same 404 response.
+
 ## Configuration and infrastructure
 
 `server/src/config/env.js` loads dotenv and validates `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` with Zod. Invalid configuration throws before the HTTP listener is opened. `server/src/config/db.js` owns the Mongoose connection.

@@ -115,6 +115,73 @@ Unknown routes return `404`:
 
 Malformed JSON returns `400`. Zod and Mongoose validation errors also return `400` and include `details`, an array of `{ "field": "...", "message": "..." }` values. Invalid IDs return `400`, duplicate-key conflicts return `409`, invalid or expired JWTs return `401`, and oversized JSON request bodies return `413`. Unexpected errors return a generic `500` message; stack details are included only in development.
 
+## Subscriptions
+
+Every subscription route requires `Authorization: Bearer <jwt>`. All queries include the authenticated user's ID; an ID owned by a different account is reported as not found.
+
+### `GET /api/subscriptions`
+
+Optional query parameters:
+
+| Parameter | Values |
+| --- | --- |
+| `status` | `trial`, `active`, `paused`, `cancelled` |
+| `category` | Any category listed in the subscription data contract |
+| `search` | Case-insensitive name substring, max 80 characters |
+| `sort` | `nextBilling` (default), `cost`, `name` |
+| `order` | `asc` (default), `desc` |
+
+Returns `200` with `data` as an array. This CRUD feature returns persisted fields; billing-derived cost and renewal properties are added by the billing feature.
+
+```powershell
+curl.exe -i "http://localhost:5000/api/subscriptions?status=active&search=Video&sort=name&order=asc" -H "Authorization: Bearer <jwt>"
+```
+
+### `POST /api/subscriptions`
+
+Request:
+
+```json
+{
+  "name": "Video Plan",
+  "category": "Entertainment",
+  "amount": 299,
+  "billingCycle": "monthly",
+  "startDate": "2026-01-15"
+}
+```
+
+`status` defaults to `active`; `reminderDaysBefore` defaults to `3`. Creation returns `201` with the created subscription in `data`. Invalid fields return `400`.
+
+### `GET /api/subscriptions/:id`
+
+Returns `200` with one subscription. Invalid IDs return `400`; missing and foreign-owned subscriptions both return `404`.
+
+### `PATCH /api/subscriptions/:id`
+
+Accepts any non-empty subset of the editable fields from the create request. Lifecycle status is changed only through `PATCH /:id/status`. The merged result is validated before saving; a trial still requires a valid `trialEndsAt`. Returns `200` with the updated subscription.
+
+```json
+{
+  "amount": 349
+}
+```
+
+### `DELETE /api/subscriptions/:id`
+
+Deletes an owned record and returns `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "deleted": true
+  }
+}
+```
+
+Invalid IDs return `400`; missing and foreign-owned subscriptions return `404`.
+
 ## Subscription data contract
 
 The subscription API validates names (1-80 characters), category and billing-cycle enums, finite non-negative amounts, dates, optional URL/payment method/notes limits, and integer reminder lead times from 0 to 30. A `trial` status requires a `trialEndsAt` later than both `startDate` and today. Creation and patch endpoints validate their input against these constraints.
