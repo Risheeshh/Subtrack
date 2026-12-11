@@ -1,0 +1,38 @@
+import { NavLink } from 'react-router-dom';
+
+const navigationLinks = [
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/subscriptions', label: 'Subscriptions' },
+];
+
+export default function Navbar() {
+  return (
+    <header className="border-b border-slate-200 bg-white">
+      <nav
+        aria-label="Main navigation"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8"
+      >
+        <NavLink className="text-xl font-bold tracking-tight text-indigo-700" to="/">
+          SubTrack
+        </NavLink>
+        <div className="flex items-center gap-2 sm:gap-6">
+          {navigationLinks.map(({ to, label }) => (
+            <NavLink
+              className={({ isActive }) =>
+                `rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-indigo-600 ${
+                  isActive
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`
+              }
+              key={to}
+              to={to}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </header>
+  );
+}

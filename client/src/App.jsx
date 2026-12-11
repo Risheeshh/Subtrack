@@ -1,15 +1,34 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import AppLayout from './components/AppLayout.jsx';
+import PlaceholderPage from './pages/PlaceholderPage.jsx';
+
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12 text-slate-900">
-      <section className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
-          Subscription tracker
-        </p>
-        <h1 className="mt-3 text-3xl font-bold">SubTrack</h1>
-        <p className="mt-3 text-slate-600">
-          Keep recurring payments and free trials in one place.
-        </p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route element={<Navigate replace to="/dashboard" />} index />
+          <Route
+            element={
+              <PlaceholderPage
+                description="Your upcoming renewals and spending summary will appear here."
+                title="Dashboard"
+              />
+            }
+            path="/dashboard"
+          />
+          <Route
+            element={
+              <PlaceholderPage
+                description="Manage recurring subscriptions and free trials."
+                title="Subscriptions"
+              />
+            }
+            path="/subscriptions"
+          />
+          <Route path="*" element={<Navigate replace to="/dashboard" />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
