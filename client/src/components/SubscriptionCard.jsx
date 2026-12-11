@@ -1,19 +1,43 @@
+import { Link } from 'react-router-dom';
 import {
   formatBillingCycle,
   formatCurrency,
   formatDate,
   formatDaysUntil,
 } from '../utils/format.js';
-import { SUBSCRIPTION_STATUS } from '../utils/constants.js';
+import { SUBSCRIPTION_STATUS as STATUS } from '../utils/constants.js';
 
 const statusStyles = {
-  [SUBSCRIPTION_STATUS.ACTIVE]: 'bg-emerald-50 text-emerald-700',
-  [SUBSCRIPTION_STATUS.TRIAL]: 'bg-amber-50 text-amber-800',
-  [SUBSCRIPTION_STATUS.PAUSED]: 'bg-slate-100 text-slate-700',
-  [SUBSCRIPTION_STATUS.CANCELLED]: 'bg-rose-50 text-rose-700',
+  [STATUS.ACTIVE]: 'bg-emerald-50 text-emerald-700',
+  [STATUS.TRIAL]: 'bg-amber-50 text-amber-800',
+  [STATUS.PAUSED]: 'bg-slate-100 text-slate-700',
+  [STATUS.CANCELLED]: 'bg-rose-50 text-rose-700',
 };
 
-export default function SubscriptionCard({ currency, subscription }) {
+const statusActions = {
+  [STATUS.TRIAL]: [
+    { label: 'Activate', status: STATUS.ACTIVE },
+    { label: 'Pause', status: STATUS.PAUSED },
+    { label: 'Cancel', status: STATUS.CANCELLED },
+  ],
+  [STATUS.ACTIVE]: [
+    { label: 'Pause', status: STATUS.PAUSED },
+    { label: 'Cancel', status: STATUS.CANCELLED },
+  ],
+  [STATUS.PAUSED]: [
+    { label: 'Resume', status: STATUS.ACTIVE },
+    { label: 'Cancel', status: STATUS.CANCELLED },
+  ],
+  [STATUS.CANCELLED]: [{ label: 'Reactivate', status: STATUS.ACTIVE }],
+};
+
+export default function SubscriptionCard({
+  currency,
+  isDisabled,
+  onDelete,
+  onStatusChange,
+  subscription,
+}) {
   const daysUntil = subscription.daysUntilNextBilling;
   const nextBillingStyle =
     daysUntil <= 1
@@ -63,6 +87,33 @@ export default function SubscriptionCard({ currency, subscription }) {
             {formatDaysUntil(daysUntil)}
           </span>
         </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          to={`/subscriptions/${subscription._id}/edit`}
+        >
+          Edit
+        </Link>
+        {(statusActions[subscription.status] ?? []).map(({ label, status }) => (
+          <button
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={isDisabled}
+            key={status}
+            onClick={() => onStatusChange(subscription, status)}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          className="rounded-md border border-rose-300 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={isDisabled}
+          onClick={() => onDelete(subscription)}
+          type="button"
+        >
+          Delete
+        </button>
       </div>
     </article>
   );

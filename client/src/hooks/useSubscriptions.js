@@ -39,10 +39,30 @@ export default function useSubscriptions() {
     setLoadVersion((version) => version + 1);
   }, []);
 
+  const replaceSubscription = useCallback((updatedSubscription) => {
+    setSubscriptions((currentSubscriptions) =>
+      currentSubscriptions.map((subscription) =>
+        subscription._id === updatedSubscription._id
+          ? updatedSubscription
+          : subscription,
+      ),
+    );
+  }, []);
+
+  const removeSubscription = useCallback((subscriptionId) => {
+    setSubscriptions((currentSubscriptions) =>
+      currentSubscriptions.filter(
+        (subscription) => subscription._id !== subscriptionId,
+      ),
+    );
+  }, []);
+
   return {
     subscriptions,
     isLoading,
     error,
     refresh,
+    replaceSubscription,
+    removeSubscription,
   };
 }
