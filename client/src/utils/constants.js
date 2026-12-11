@@ -1,4 +1,5 @@
 export const TOKEN_STORAGE_KEY = 'subtrack_token';
+export const UNAUTHORIZED_EVENT = 'subtrack:unauthorized';
 
 export const SUBSCRIPTION_CATEGORIES = [
   'Entertainment',

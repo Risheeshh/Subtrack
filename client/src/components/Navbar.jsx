@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const navigationLinks = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -6,6 +7,8 @@ const navigationLinks = [
 ];
 
 export default function Navbar() {
+  const { user, logout } = useAuth();
+
   return (
     <header className="border-b border-slate-200 bg-white">
       <nav
@@ -31,6 +34,30 @@ export default function Navbar() {
               {label}
             </NavLink>
           ))}
+          {user ? (
+            <button
+              className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              onClick={logout}
+              type="button"
+            >
+              Sign out
+            </button>
+          ) : (
+            <>
+              <NavLink
+                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                to="/login"
+              >
+                Log in
+              </NavLink>
+              <NavLink
+                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                to="/register"
+              >
+                Register
+              </NavLink>
+            </>
+          )}
         </div>
       </nav>
     </header>
