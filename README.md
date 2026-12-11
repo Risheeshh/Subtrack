@@ -279,11 +279,11 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Why it exists:** Users need a quick, readable view of their recurring commitments and renewal dates before editing or managing them.
 
-**Implementation:** `client/src/hooks/useSubscriptions.js` loads the authenticated list and exposes `subscriptions`, `isLoading`, `error`, and `refresh`. `client/src/pages/SubscriptionsPage.jsx` selects loading/error/empty/list states. `client/src/components/SubscriptionCard.jsx` presents server-computed billing fields using `client/src/utils/format.js`; `EmptyState`, `ErrorState`, and `Spinner` make request states consistent. The page uses the authenticated user's currency.
+**Implementation:** `client/src/hooks/useSubscriptions.js` loads the authenticated list and exposes `subscriptions`, `isLoading`, `error`, and `refresh`. `client/src/pages/SubscriptionsPage.jsx` selects loading/error/empty/list states and provides a debounced name search, category/status filters, and server-backed sorting by next billing, monthly cost, or name in either order. The query hook discards stale responses when filters change; successful lifecycle updates retain the server-computed billing fields while removing records that no longer match the selected filters. `client/src/components/SubscriptionCard.jsx` presents billing fields using `client/src/utils/format.js`; `EmptyState`, `ErrorState`, and `Spinner` make request states consistent. The page uses the authenticated user's currency.
 
 **API surface:** Calls `GET /api/subscriptions` through `client/src/api/subscriptions.js`. The API returns computed cost and renewal fields as documented in [docs/API.md](docs/API.md).
 
-**Manual verification:** Sign in, open Subscriptions, and check the card values against the API response. For the empty state, use an account with no subscriptions; for a populated state, create a subscription with the documented curl request and refresh the page. Simulate an API failure to check the error message and Retry button.
+**Manual verification:** Sign in, open Subscriptions, and check the card values against the API response. Search for part of a name, filter by category and status, sort by monthly cost/name/next billing in both directions, and clear the filters. Confirm a no-match filter shows a distinct empty state. For the first-use empty state, use an account with no subscriptions; simulate an API failure to check the error message and Retry button.
 
 ### Subscription create and edit form
 

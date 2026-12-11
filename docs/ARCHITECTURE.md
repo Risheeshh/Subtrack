@@ -12,7 +12,7 @@
 
 On the client, `client/src/App.jsx` owns route declarations and `AppLayout` provides the shared navigation shell. Page components call hooks, which call a focused API module. Those modules use the shared Axios instance and unwrap the server's `data` envelope. Formatting and shared enums live in `client/src/utils`.
 
-The subscriptions page uses `useSubscriptions` to load API data and select loading, error, empty, or populated states. `SubscriptionCard` formats the computed billing properties returned by the server; cards do not recalculate business rules.
+The subscriptions page uses `useSubscriptions` to load API data and select loading, error, empty, or populated states. Its debounced name search, category/status filters, and sort controls map to the server list query. The hook ignores stale requests after filter changes. `SubscriptionCard` formats computed billing properties returned by the server; cards do not recalculate business rules.
 
 `SubscriptionFormPage` loads an existing subscription only for edit routes, then passes data and server errors into `SubscriptionForm`. The form performs client-side constraint checks and submits either a create or partial-update request; lifecycle status remains on its dedicated action route.
 
