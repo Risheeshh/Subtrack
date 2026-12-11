@@ -35,3 +35,9 @@
 - **Decision:** Calculate each renewal as the original `startDate` plus an integer number of billing cycles, normalized to start-of-day.
 - **Alternatives:** Advance the previously calculated due date or add a fixed number of milliseconds.
 - **Reason:** Advancing from Feb 28 would move a Jan 31 monthly subscription to Mar 28; calculating Mar directly from Jan 31 preserves the intended anchor. Calendar additions also account for leap years and daylight-saving transitions.
+
+## Trial conversion timing
+
+- **Decision:** Convert expired trials lazily in one per-user `updateMany` at the start of list and summary reads.
+- **Alternatives:** Run a scheduled background job; convert each trial separately when encountered.
+- **Reason:** Lazy conversion keeps state current when it is read without a scheduler or one-write-per-record loop. Filtering by user and `status=trial` makes the update idempotent, and the update pipeline sets the first paid billing anchor to `trialEndsAt`.

@@ -231,6 +231,18 @@ Monthly equivalents are weekly `amount * 52 / 12`, monthly `amount`, quarterly `
 curl.exe -sS http://localhost:5000/api/subscriptions -H "Authorization: Bearer $token" | ConvertFrom-Json
 ```
 
+### Lazy trial conversion
+
+**What it does:** Converts a user's trial subscriptions whose `trialEndsAt` is earlier than the current time into active subscriptions and resets their billing anchor to the trial end.
+
+**Why it exists:** Trial records transition when the application next reads that user's subscription data, avoiding a background scheduler while keeping displayed spend and status current.
+
+**Implementation:** `syncTrialConversions(userId, now)` in `server/src/services/subscription.service.js` issues one idempotent `updateMany` scoped to that user and `status=trial`. An update pipeline sets `status=active` and `startDate=$trialEndsAt`. The subscription list invokes it before querying; the summary endpoint will use the same helper. The filter excludes already-converted records, so repeated reads are safe.
+
+**API surface:** `GET /api/subscriptions` performs conversion before returning the user's list. There is no separate conversion endpoint.
+
+**Verification:** `npm --prefix server run test` includes a focused assertion that conversion issues exactly one user-scoped update with the expected date pipeline. For a database-backed check, request the subscription list for a user with a trial whose end date is in the past, then verify its status is `active` and `startDate` equals its prior `trialEndsAt`.
+
 ## Data model
 
 | Model | Fields and constraints |
@@ -246,7 +258,7 @@ See [docs/API.md](docs/API.md) for endpoint details and examples.
 
 Monthly equivalents: weekly `amount * 52 / 12`; monthly `amount`; quarterly `amount / 3`; yearly `amount / 12`. Yearly cost is monthly cost times 12. Calculations retain precision; rounding is for presentation only.
 
-The next billing date is the smallest `startDate + n * cycle` that is on or after today, calculated from the original start date. All dates are normalized to start-of-day. This preserves a Jan 31 monthly anchor across February (28/29) and back to March 31, and handles leap-year anniversaries. Trials are excluded from current spend and shown as pending after trial; only active subscriptions count toward spend. Paused and cancelled subscriptions do not count.
+The next billing date is the smallest `startDate + n * cycle` that is on or after today, calculated from the original start date. All dates are normalized to start-of-day. This preserves a Jan 31 monthly anchor across February (28/29) and back to March 31, and handles leap-year anniversaries. Expired trials are lazily converted to active on subscription list and summary reads, with `startDate` reset to `trialEndsAt`. In summary totals, trials are excluded from current spend and shown as pending after trial; only active subscriptions count toward spend. Paused and cancelled subscriptions do not count.
 
 ## Error handling and validation
 

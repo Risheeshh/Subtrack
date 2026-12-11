@@ -135,6 +135,8 @@ Returns `200` with `data` as an array. Each item includes persisted fields plus 
 
 `sort=cost` compares monthly-equivalent cost; `sort=nextBilling` compares the computed renewal dates. Values are calculated from the original `startDate` anchor and are not stored in MongoDB.
 
+Before returning the list, the service converts this user's trials with `trialEndsAt` earlier than now to `active` and sets `startDate` to the prior trial end. This is a lazy, user-scoped update.
+
 ```powershell
 curl.exe -i "http://localhost:5000/api/subscriptions?status=active&search=Video&sort=name&order=asc" -H "Authorization: Bearer <jwt>"
 ```
