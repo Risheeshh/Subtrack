@@ -4,6 +4,7 @@ import Spinner from '../components/Spinner.jsx';
 import SubscriptionCard from '../components/SubscriptionCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import useSubscriptions from '../hooks/useSubscriptions.js';
+import { Link } from 'react-router-dom';
 
 export default function SubscriptionsPage() {
   const { user } = useAuth();
@@ -11,13 +12,21 @@ export default function SubscriptionsPage() {
 
   return (
     <section>
-      <div className="mb-6">
-        <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
-          Your recurring costs
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">
-          Subscriptions
-        </h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+            Your recurring costs
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">
+            Subscriptions
+          </h1>
+        </div>
+        <Link
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          to="/subscriptions/new"
+        >
+          Add subscription
+        </Link>
       </div>
 
       {isLoading ? (

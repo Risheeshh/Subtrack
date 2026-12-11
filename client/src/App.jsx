@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import SubscriptionFormPage from './pages/SubscriptionFormPage.jsx';
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx';
 
 export default function App() {
@@ -25,6 +26,14 @@ export default function App() {
                   />
                 }
                 path="/dashboard"
+              />
+              <Route
+                element={<SubscriptionFormPage />}
+                path="/subscriptions/new"
+              />
+              <Route
+                element={<SubscriptionFormPage />}
+                path="/subscriptions/:id/edit"
               />
               <Route element={<SubscriptionsPage />} path="/subscriptions" />
             </Route>

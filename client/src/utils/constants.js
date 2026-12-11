@@ -15,6 +15,7 @@ export const SUBSCRIPTION_CATEGORIES = [
 ];
 
 export const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
+export const DEFAULT_BILLING_CYCLE = 'monthly';
 
 export const SUBSCRIPTION_STATUS = Object.freeze({
   TRIAL: 'trial',
@@ -24,3 +25,5 @@ export const SUBSCRIPTION_STATUS = Object.freeze({
 });
 
 export const SUBSCRIPTION_STATUSES = Object.values(SUBSCRIPTION_STATUS);
+export const DEFAULT_SUBSCRIPTION_CATEGORY = 'Other';
+export const DEFAULT_SUBSCRIPTION_STATUS = SUBSCRIPTION_STATUS.ACTIVE;
