@@ -283,7 +283,19 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 The bearer token is stored under `subtrack_token` in `localStorage`, as configured in `client/src/utils/constants.js`. This keeps sessions across refreshes but makes tokens accessible to JavaScript and therefore exposed if an XSS vulnerability occurs. See [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
-**Manual verification:** Start the client, open `/dashboard` with no token and confirm it redirects to `/login`. Sign in with a valid account, refresh the page, and confirm the session is restored; sign out and confirm private routes redirect again. The authentication pages are added in the next UI feature.
+**Manual verification:** Start the client, open `/dashboard` with no token and confirm it redirects to `/login`. Sign in with a valid account, refresh the page, and confirm the session is restored; sign out and confirm private routes redirect again.
+
+### Login and registration UI
+
+**What it does:** Presents responsive login and account-creation forms with field-level client/server errors and disabled submit states while requests are in progress.
+
+**Why it exists:** Clear, early validation prevents malformed credentials from reaching the API, while server field details let users fix the exact invalid input.
+
+**Implementation:** `client/src/pages/LoginPage.jsx` and `RegisterPage.jsx` use `AuthContext` actions and navigate to `/dashboard` after success. `client/src/components/FormField.jsx` associates labels and errors with each input using `htmlFor`, `aria-invalid`, and `aria-describedby`. `client/src/utils/authForm.js` mirrors server checks for name, email, password minimum length, and bcrypt's 72-byte limit, and maps the server's `details` array to fields. Both forms render request failures in an alert region and guard against duplicate submits.
+
+**API surface:** Login calls `POST /api/auth/login`; registration calls `POST /api/auth/register`. Both use the response/session contract documented in [docs/API.md](docs/API.md). Client validation prevents submission on invalid input; server validation and 401/409 errors are surfaced inline.
+
+**Manual verification:** Open `/register`, submit the empty form, and confirm name/email/password errors appear. Register a new email with matching passwords, confirm navigation to Dashboard, sign out, then log in with the same credentials. Try a duplicate email and invalid credentials to confirm server errors are displayed.
 
 ## Data model
 
