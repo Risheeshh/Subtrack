@@ -193,6 +193,26 @@ curl.exe -i -X DELETE http://localhost:5000/api/subscriptions/$id -H "Authorizat
 
 To confirm ownership isolation, request a record ID using a different user's token; it returns the same 404 as a nonexistent ID.
 
+### Subscription status transitions
+
+**What it does:** Pauses, cancels, resumes, or reactivates an owned subscription while keeping cancellation metadata consistent.
+
+**Why it exists:** Lifecycle changes have side effects that should not be hidden in generic field edits: cancellation records a timestamp, and reactivation removes it.
+
+**Implementation:** `PATCH /api/subscriptions/:id/status` validates the path ID and a target status (`active`, `paused`, or `cancelled`), then calls `updateSubscriptionStatus` in `server/src/services/subscription.service.js`. The service fetches by both subscription ID and authenticated user ID, sets `cancelledAt` on the first cancellation, clears it on activation, and prevents changing a cancelled subscription directly to paused. The generic PATCH schema excludes status so callers cannot bypass these rules.
+
+**API surface:** `PATCH /api/subscriptions/:id/status` accepts `{ "status": "paused" }`, `{ "status": "cancelled" }`, or `{ "status": "active" }`; success returns the updated subscription in `data`. Invalid status returns 400, unauthenticated requests return 401, and invalid/missing/foreign IDs return 400/404 as appropriate.
+
+**Manual verification:** With an owned subscription ID and bearer token:
+
+```powershell
+curl.exe -i -X PATCH http://localhost:5000/api/subscriptions/$id/status -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-raw '{"status":"paused"}'
+curl.exe -i -X PATCH http://localhost:5000/api/subscriptions/$id/status -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-raw '{"status":"cancelled"}'
+curl.exe -i -X PATCH http://localhost:5000/api/subscriptions/$id/status -H "Authorization: Bearer $token" -H "Content-Type: application/json" --data-raw '{"status":"active"}'
+```
+
+Confirm `cancelledAt` appears after cancellation and is absent after reactivation.
+
 ## Data model
 
 | Model | Fields and constraints |

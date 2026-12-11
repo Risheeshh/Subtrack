@@ -167,6 +167,18 @@ Accepts any non-empty subset of the editable fields from the create request. Lif
 }
 ```
 
+### `PATCH /api/subscriptions/:id/status`
+
+Changes status and cancellation metadata:
+
+```json
+{
+  "status": "cancelled"
+}
+```
+
+Allowed statuses are `active`, `paused`, and `cancelled`. Cancelling sets `cancelledAt`; activating clears it. A cancelled subscription must be reactivated before it can be paused. Generic `PATCH /:id` cannot change status. Success (`200`) returns the updated subscription. Invalid status returns `400`; missing/foreign IDs return `404`.
+
 ### `DELETE /api/subscriptions/:id`
 
 Deletes an owned record and returns `200`:

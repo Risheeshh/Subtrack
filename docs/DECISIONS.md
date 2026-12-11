@@ -17,3 +17,9 @@
 - **Decision:** Include the authenticated user ID directly in every subscription query and escape name-search terms before using them in a regular expression.
 - **Alternatives:** Fetch by subscription ID and check ownership afterward; accept regex syntax from callers.
 - **Reason:** A combined owner-and-ID filter avoids exposing whether a foreign record exists, while escaping search text makes it a literal substring search rather than a caller-controlled pattern.
+
+## Subscription lifecycle transitions
+
+- **Decision:** Change lifecycle status through a dedicated endpoint; set `cancelledAt` on cancellation and clear it on activation.
+- **Alternatives:** Permit arbitrary status edits in the general update endpoint; preserve historical cancellation timestamps after reactivation.
+- **Reason:** A dedicated transition path keeps timestamp side effects consistent, and clearing the timestamp avoids representing an active subscription as currently cancelled.
