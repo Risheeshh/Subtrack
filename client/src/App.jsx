@@ -2,7 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 
 export default function App() {
   return (
@@ -10,24 +12,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route
-              element={
-                <PlaceholderPage
-                  description="Sign in to manage subscriptions."
-                  title="Log in"
-                />
-              }
-              path="/login"
-            />
-            <Route
-              element={
-                <PlaceholderPage
-                  description="Create an account to start tracking subscriptions."
-                  title="Register"
-                />
-              }
-              path="/register"
-            />
+            <Route element={<LoginPage />} path="/login" />
+            <Route element={<RegisterPage />} path="/register" />
             <Route element={<ProtectedRoute />}>
               <Route element={<Navigate replace to="/dashboard" />} index />
               <Route
