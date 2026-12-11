@@ -273,6 +273,18 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Manual verification:** Run `npm run dev` from `client`, open the printed Vite URL, and navigate between Dashboard and Subscriptions. `npm --prefix client run lint` and `npm --prefix client run build` verify the route shell and API modules.
 
+### Subscription list UI
+
+**What it does:** Displays each subscription's name, category, amount/cycle, status, monthly equivalent, next billing date, and relative days remaining. It handles loading, request errors with retry, and a first-use empty state.
+
+**Why it exists:** Users need a quick, readable view of their recurring commitments and renewal dates before editing or managing them.
+
+**Implementation:** `client/src/hooks/useSubscriptions.js` loads the authenticated list and exposes `subscriptions`, `isLoading`, `error`, and `refresh`. `client/src/pages/SubscriptionsPage.jsx` selects loading/error/empty/list states. `client/src/components/SubscriptionCard.jsx` presents server-computed billing fields using `client/src/utils/format.js`; `EmptyState`, `ErrorState`, and `Spinner` make request states consistent. The page uses the authenticated user's currency.
+
+**API surface:** Calls `GET /api/subscriptions` through `client/src/api/subscriptions.js`. The API returns computed cost and renewal fields as documented in [docs/API.md](docs/API.md).
+
+**Manual verification:** Sign in, open Subscriptions, and check the card values against the API response. For the empty state, use an account with no subscriptions; for a populated state, create a subscription with the documented curl request and refresh the page. Simulate an API failure to check the error message and Retry button.
+
 ### Auth context and protected routes
 
 **What it does:** Restores a saved session from `/api/auth/me`, exposes login/register/logout actions to the UI, and prevents unauthenticated access to the dashboard and subscription pages.
