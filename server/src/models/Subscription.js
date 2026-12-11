@@ -3,6 +3,7 @@ import {
   BILLING_CYCLES,
   SUBSCRIPTION_CATEGORIES,
   SUBSCRIPTION_STATUSES,
+  SUBSCRIPTION_STATUS,
 } from '../constants/subscription.constants.js';
 
 const subscriptionSchema = new mongoose.Schema(
@@ -41,7 +42,7 @@ const subscriptionSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: SUBSCRIPTION_STATUSES,
-      default: 'active',
+      default: SUBSCRIPTION_STATUS.ACTIVE,
     },
     trialEndsAt: {
       type: Date,

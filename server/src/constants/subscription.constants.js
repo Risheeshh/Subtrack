@@ -11,13 +11,26 @@ export const SUBSCRIPTION_CATEGORIES = [
   'Other',
 ];
 
-export const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
+export const BILLING_CYCLE = Object.freeze({
+  WEEKLY: 'weekly',
+  MONTHLY: 'monthly',
+  QUARTERLY: 'quarterly',
+  YEARLY: 'yearly',
+});
 
-export const SUBSCRIPTION_STATUSES = [
-  'trial',
-  'active',
-  'paused',
-  'cancelled',
+export const BILLING_CYCLES = Object.values(BILLING_CYCLE);
+
+export const SUBSCRIPTION_STATUS = Object.freeze({
+  TRIAL: 'trial',
+  ACTIVE: 'active',
+  PAUSED: 'paused',
+  CANCELLED: 'cancelled',
+});
+
+export const SUBSCRIPTION_STATUSES = Object.values(SUBSCRIPTION_STATUS);
+
+export const TRANSITION_STATUSES = [
+  SUBSCRIPTION_STATUS.ACTIVE,
+  SUBSCRIPTION_STATUS.PAUSED,
+  SUBSCRIPTION_STATUS.CANCELLED,
 ];
-
-export const TRANSITION_STATUSES = ['active', 'paused', 'cancelled'];

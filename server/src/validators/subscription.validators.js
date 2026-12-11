@@ -4,6 +4,7 @@ import {
   BILLING_CYCLES,
   SUBSCRIPTION_CATEGORIES,
   SUBSCRIPTION_STATUSES,
+  SUBSCRIPTION_STATUS,
   TRANSITION_STATUSES,
 } from '../constants/subscription.constants.js';
 
@@ -21,7 +22,7 @@ const subscriptionFields = {
 };
 
 function validateTrialDates(subscription, context) {
-  if (subscription.status !== 'trial') {
+  if (subscription.status !== SUBSCRIPTION_STATUS.TRIAL) {
     return;
   }
 
@@ -51,7 +52,7 @@ function validateTrialDates(subscription, context) {
 export const createSubscriptionSchema = z
   .object({
     ...subscriptionFields,
-    status: z.enum(SUBSCRIPTION_STATUSES).default('active'),
+    status: z.enum(SUBSCRIPTION_STATUSES).default(SUBSCRIPTION_STATUS.ACTIVE),
   })
   .strict()
   .superRefine(validateTrialDates);

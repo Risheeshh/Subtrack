@@ -1,4 +1,5 @@
 import * as subscriptionService from '../services/subscription.service.js';
+import { withBillingFields } from '../services/billing.service.js';
 
 export async function createSubscription(req, res) {
   const subscription = await subscriptionService.createSubscription(
@@ -20,7 +21,9 @@ export async function listSubscriptions(req, res) {
 
   res.json({
     success: true,
-    data: subscriptions,
+    data: subscriptions.map((subscription) =>
+      withBillingFields(subscription),
+    ),
   });
 }
 
@@ -32,7 +35,7 @@ export async function getSubscription(req, res) {
 
   res.json({
     success: true,
-    data: subscription,
+    data: withBillingFields(subscription),
   });
 }
 

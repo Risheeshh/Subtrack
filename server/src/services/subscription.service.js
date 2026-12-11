@@ -1,12 +1,13 @@
 import { createSubscriptionSchema } from '../validators/subscription.validators.js';
+import {
+  SUBSCRIPTION_STATUS,
+} from '../constants/subscription.constants.js';
+import {
+  getNextBillingDate,
+  toMonthlyCost,
+} from './billing.service.js';
 import AppError from '../utils/AppError.js';
 import Subscription from '../models/Subscription.js';
-
-const listSortFields = {
-  nextBilling: 'startDate',
-  cost: 'amount',
-  name: 'name',
-};
 
 const editableFields = [
   'name',
@@ -52,10 +53,33 @@ export async function listSubscriptions(userId, filters) {
     query.name = { $regex: escapeRegex(filters.search), $options: 'i' };
   }
 
-  return Subscription.find(query).sort({
-    [listSortFields[filters.sort]]: filters.order === 'desc' ? -1 : 1,
-    _id: 1,
+  const subscriptions = await Subscription.find(query);
+  const today = new Date();
+  const direction = filters.order === 'desc' ? -1 : 1;
+
+  subscriptions.sort((left, right) => {
+    let comparison;
+
+    if (filters.sort === 'name') {
+      comparison = left.name.localeCompare(right.name);
+    } else if (filters.sort === 'cost') {
+      comparison =
+        toMonthlyCost(left.amount, left.billingCycle) -
+        toMonthlyCost(right.amount, right.billingCycle);
+    } else {
+      comparison =
+        getNextBillingDate(left.startDate, left.billingCycle, today).getTime() -
+        getNextBillingDate(right.startDate, right.billingCycle, today).getTime();
+    }
+
+    return (
+      comparison * direction ||
+      left.name.localeCompare(right.name) ||
+      left._id.toString().localeCompare(right._id.toString())
+    );
   });
+
+  return subscriptions;
 }
 
 /**
@@ -103,18 +127,21 @@ export async function updateSubscriptionStatus(
 ) {
   const subscription = await getSubscription(userId, subscriptionId);
 
-  if (subscription.status === 'cancelled' && status === 'paused') {
+  if (
+    subscription.status === SUBSCRIPTION_STATUS.CANCELLED &&
+    status === SUBSCRIPTION_STATUS.PAUSED
+  ) {
     throw new AppError(
       'Reactivate a cancelled subscription before pausing it',
       400,
     );
   }
 
-  if (status === 'cancelled') {
-    if (subscription.status !== 'cancelled') {
+  if (status === SUBSCRIPTION_STATUS.CANCELLED) {
+    if (subscription.status !== SUBSCRIPTION_STATUS.CANCELLED) {
       subscription.cancelledAt = new Date();
     }
-  } else if (status === 'active') {
+  } else if (status === SUBSCRIPTION_STATUS.ACTIVE) {
     subscription.cancelledAt = undefined;
   }
 
