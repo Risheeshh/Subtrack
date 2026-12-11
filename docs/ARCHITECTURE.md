@@ -44,6 +44,8 @@ The summary route authenticates the request and passes `req.user.id` to `getSumm
 
 `client/src/api/client.js` reads `VITE_API_URL`, attaches the saved bearer token to requests, and on a 401 removes that token and redirects the browser to `/login`. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` keep resource endpoint calls separate from page components.
 
+`client/src/context/AuthContext.jsx` restores the saved session with `/auth/me`, owns login/register/logout state, and exposes retryable restore errors. `ProtectedRoute` holds private views behind session restoration and redirects guests to `/login`. The access token is stored in browser `localStorage`, which persists across refreshes but is available to JavaScript.
+
 The app applies Helmet, CORS restricted to `CLIENT_ORIGIN`, Morgan request logging, and a 1 MB JSON body parser. `GET /api/health` is mounted at `/api/health`; it verifies that the HTTP app responds, while startup itself requires a successful MongoDB connection.
 
 ## Error handling

@@ -273,6 +273,18 @@ Check active-only totals against the subscription list, and verify alert orderin
 
 **Manual verification:** Run `npm run dev` from `client`, open the printed Vite URL, and navigate between Dashboard and Subscriptions. `npm --prefix client run lint` and `npm --prefix client run build` verify the route shell and API modules.
 
+### Auth context and protected routes
+
+**What it does:** Restores a saved session from `/api/auth/me`, exposes login/register/logout actions to the UI, and prevents unauthenticated access to the dashboard and subscription pages.
+
+**Why it exists:** Session state needs one source of truth across navigation and refreshes, while private routes should not render before authentication is resolved.
+
+**Implementation:** `client/src/context/AuthContext.jsx` owns user, token, restore loading/error, and auth actions. Successful login/register responses save the token and public user. On initial load, a saved token is checked through `/auth/me`; 401 clears the session, while network/server failures stay visible with a retry option. `client/src/components/ProtectedRoute.jsx` shows a loading state during restore, an explicit retry/sign-out error state, and redirects anonymous users to `/login`. `client/src/components/Navbar.jsx` switches between login/register links and sign-out based on the context.
+
+The bearer token is stored under `subtrack_token` in `localStorage`, as configured in `client/src/utils/constants.js`. This keeps sessions across refreshes but makes tokens accessible to JavaScript and therefore exposed if an XSS vulnerability occurs. See [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+
+**Manual verification:** Start the client, open `/dashboard` with no token and confirm it redirects to `/login`. Sign in with a valid account, refresh the page, and confirm the session is restored; sign out and confirm private routes redirect again. The authentication pages are added in the next UI feature.
+
 ## Data model
 
 | Model | Fields and constraints |

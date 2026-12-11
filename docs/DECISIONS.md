@@ -6,6 +6,12 @@
 - **Alternatives:** Store plaintext or reversibly encrypted passwords; keep server-side session records; use a different password-hashing package.
 - **Reason:** Bcrypt is explicitly required, its cost exceeds the minimum policy, and signed tokens avoid adding a session store to the initial API. Credentials are compared through bcrypt and password hashes are excluded from normal queries and response objects.
 
+## Client token persistence
+
+- **Decision:** Persist the JWT access token in `localStorage` and restore the user through `GET /api/auth/me` on application load.
+- **Alternatives:** Keep the token only in memory; use an HttpOnly cookie and server-side session or refresh-token flow.
+- **Reason:** Local storage keeps this assessment app's session across page refreshes and works with its bearer-token API without adding cookie/CSRF or refresh infrastructure. The trade-off is that JavaScript can read the token, so an XSS vulnerability could expose it; the token also cannot be revoked until expiry.
+
 ## Trial date validation
 
 - **Decision:** A trial end date must be strictly later than both the subscription start date and the current start of day.
