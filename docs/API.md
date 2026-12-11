@@ -198,6 +198,53 @@ Deletes an owned record and returns `200`:
 
 Invalid IDs return `400`; missing and foreign-owned subscriptions return `404`.
 
+## Summary
+
+### `GET /api/summary`
+
+Requires `Authorization: Bearer <jwt>`. Converts this user's expired trials before calculating the response.
+
+Success (`200`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "monthlyTotal": 152,
+    "yearlyTotal": 1824,
+    "activeCount": 2,
+    "trialCount": 2,
+    "pendingAfterTrials": 120,
+    "byCategory": [
+      {
+        "category": "Entertainment",
+        "monthly": 100,
+        "count": 1
+      }
+    ],
+    "alerts": [
+      {
+        "subscriptionId": "<subscription-id>",
+        "name": "Video Plan",
+        "type": "renewal",
+        "date": "2026-12-14T00:00:00.000Z",
+        "daysLeft": 2,
+        "amount": 299,
+        "severity": "soon"
+      }
+    ]
+  }
+}
+```
+
+Only active subscriptions contribute to current totals and `byCategory`. Trials are excluded from current spend and included in `pendingAfterTrials` as a monthly equivalent. Paused and cancelled subscriptions are excluded. Alerts include active renewal dates and trial end dates within their reminder window; they are sorted by `daysLeft`. Severity is `urgent` for 0-1 days and `soon` for more than 1 day.
+
+Manual check:
+
+```powershell
+curl.exe -i http://localhost:5000/api/summary -H "Authorization: Bearer <jwt>"
+```
+
 ## Subscription data contract
 
 The subscription API validates names (1-80 characters), category and billing-cycle enums, finite non-negative amounts, dates, optional URL/payment method/notes limits, and integer reminder lead times from 0 to 30. A `trial` status requires a `trialEndsAt` later than both `startDate` and today. Creation and patch endpoints validate their input against these constraints.

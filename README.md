@@ -243,6 +243,24 @@ curl.exe -sS http://localhost:5000/api/subscriptions -H "Authorization: Bearer $
 
 **Verification:** `npm --prefix server run test` includes a focused assertion that conversion issues exactly one user-scoped update with the expected date pipeline. For a database-backed check, request the subscription list for a user with a trial whose end date is in the past, then verify its status is `active` and `startDate` equals its prior `trialEndsAt`.
 
+### Spending summary and renewal alerts
+
+**What it does:** Returns active monthly/yearly spend, active and trial counts, estimated monthly spend after current trials, active spend by category, and upcoming renewal/trial-ending alerts.
+
+**Why it exists:** A list of recurring charges alone does not show the total commitment or identify which charges need attention soon.
+
+**Implementation:** `GET /api/summary` authenticates the user and calls `getSummary` in `server/src/services/summary.service.js`. The service first invokes the same `syncTrialConversions` helper used by subscription listing, then loads only documents for `req.user.id` and passes them to the pure `buildSummary` calculation. Only active subscriptions contribute to current totals and category breakdowns. Trials contribute to `trialCount` and `pendingAfterTrials` (monthly equivalent) but not current spend; paused and cancelled subscriptions are excluded. Alerts include active renewals and trial ends when `daysLeft` is between zero and `reminderDaysBefore`, sorted ascending. An alert is `urgent` at 0-1 days and `soon` otherwise.
+
+**API surface:** `GET /api/summary` requires a bearer token and has no body. It returns `{ monthlyTotal, yearlyTotal, activeCount, trialCount, pendingAfterTrials, byCategory, alerts }`; `docs/API.md` shows the exact response shape. Errors use the central envelope, including 401 for a missing/invalid token.
+
+**Manual verification:** With MongoDB, the server, and an authenticated session:
+
+```powershell
+curl.exe -i http://localhost:5000/api/summary -H "Authorization: Bearer $token"
+```
+
+Check active-only totals against the subscription list, and verify alert ordering and thresholds against each subscription's reminder setting. `npm --prefix server run test` covers active/trial/paused/cancelled accounting, category totals, alert shapes, severity, and ordering.
+
 ## Data model
 
 | Model | Fields and constraints |
@@ -266,7 +284,7 @@ The API validates startup configuration and endpoint input with Zod. A shared er
 
 ## Security
 
-The API uses Helmet security headers, a single configured CORS origin, bcrypt password hashes (cost 12), JWT authentication, and a 10-requests-per-15-minutes limit on auth routes. Subscription queries will be scoped to the authenticated user as those endpoints are added.
+The API uses Helmet security headers, a single configured CORS origin, bcrypt password hashes (cost 12), JWT authentication, and a 10-requests-per-15-minutes limit on auth routes. Subscription and summary database queries are scoped to the authenticated user.
 
 ## Development workflow
 
