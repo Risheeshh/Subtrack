@@ -23,3 +23,15 @@
 - **Decision:** Change lifecycle status through a dedicated endpoint; set `cancelledAt` on cancellation and clear it on activation.
 - **Alternatives:** Permit arbitrary status edits in the general update endpoint; preserve historical cancellation timestamps after reactivation.
 - **Reason:** A dedicated transition path keeps timestamp side effects consistent, and clearing the timestamp avoids representing an active subscription as currently cancelled.
+
+## Computed billing values
+
+- **Decision:** Calculate monthly/yearly equivalents and next billing dates when responding; do not persist derived values.
+- **Alternatives:** Store `monthlyCost`, `yearlyCost`, or the next due date and update them whenever subscription data changes.
+- **Reason:** These values are deterministic from amount, billing cycle, start-date anchor, and the current date. Computing them avoids stale renewal values and preserves month-end anchors without migration or synchronization logic.
+
+## Renewal date anchoring
+
+- **Decision:** Calculate each renewal as the original `startDate` plus an integer number of billing cycles, normalized to start-of-day.
+- **Alternatives:** Advance the previously calculated due date or add a fixed number of milliseconds.
+- **Reason:** Advancing from Feb 28 would move a Jan 31 monthly subscription to Mar 28; calculating Mar directly from Jan 31 preserves the intended anchor. Calendar additions also account for leap years and daylight-saving transitions.

@@ -213,6 +213,24 @@ curl.exe -i -X PATCH http://localhost:5000/api/subscriptions/$id/status -H "Auth
 
 Confirm `cancelledAt` appears after cancellation and is absent after reactivation.
 
+### Billing calculations
+
+**What it does:** Adds `monthlyCost`, `yearlyCost`, `nextBillingDate`, and `daysUntilNextBilling` to subscription list and detail responses and sorts by true monthly cost or computed next billing date.
+
+**Why it exists:** A yearly or quarterly payment should be compared by its monthly-equivalent cost, and renewals must stay anchored to the original charge date rather than drift after short months.
+
+**Implementation:** `server/src/services/billing.service.js` contains pure cost/date helpers: `toMonthlyCost`, `toYearlyCost`, `getNextBillingDate`, `daysUntil`, and `withBillingFields`. `server/src/controllers/subscription.controller.js` enriches list/detail results; the list service sorts `cost` by normalized monthly value and `nextBilling` by the computed renewal date. The date algorithm normalizes to start-of-day, estimates the smallest cycle count, then applies that count to the original anchor with date-fns `addWeeks`, `addMonths`, or `addYears`. It never adds a new interval to the prior computed renewal. Monetary values remain unrounded until display formatting.
+
+Monthly equivalents are weekly `amount * 52 / 12`, monthly `amount`, quarterly `amount / 3`, and yearly `amount / 12`. Yearly cost is monthly cost times 12. For a January 31 monthly anchor, February can be the 28th (or 29th in a leap year), and March returns to the 31st because each date is recalculated from January 31.
+
+**API surface:** `GET /api/subscriptions` and `GET /api/subscriptions/:id` now include `nextBillingDate`, `daysUntilNextBilling`, `monthlyCost`, and `yearlyCost` per item. These are computed values, not persisted fields. `sort=cost` uses `monthlyCost`; `sort=nextBilling` uses `nextBillingDate`.
+
+**Verification:** Run `npm --prefix server run test` for billing formula, month-end, leap-year, exact-due-date, and calendar-day cases, and `npm --prefix server run lint`. With MongoDB and an authenticated session, inspect the computed fields with:
+
+```powershell
+curl.exe -sS http://localhost:5000/api/subscriptions -H "Authorization: Bearer $token" | ConvertFrom-Json
+```
+
 ## Data model
 
 | Model | Fields and constraints |
@@ -226,7 +244,9 @@ See [docs/API.md](docs/API.md) for endpoint details and examples.
 
 ## Billing logic
 
-Subscription costs are normalized to monthly and yearly equivalents. Renewal dates are calculated from the original billing anchor to avoid month-end drift; formulas and trial-conversion behavior are documented in the billing feature.
+Monthly equivalents: weekly `amount * 52 / 12`; monthly `amount`; quarterly `amount / 3`; yearly `amount / 12`. Yearly cost is monthly cost times 12. Calculations retain precision; rounding is for presentation only.
+
+The next billing date is the smallest `startDate + n * cycle` that is on or after today, calculated from the original start date. All dates are normalized to start-of-day. This preserves a Jan 31 monthly anchor across February (28/29) and back to March 31, and handles leap-year anniversaries. Trials are excluded from current spend and shown as pending after trial; only active subscriptions count toward spend. Paused and cancelled subscriptions do not count.
 
 ## Error handling and validation
 

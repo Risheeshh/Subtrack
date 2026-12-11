@@ -131,7 +131,9 @@ Optional query parameters:
 | `sort` | `nextBilling` (default), `cost`, `name` |
 | `order` | `asc` (default), `desc` |
 
-Returns `200` with `data` as an array. This CRUD feature returns persisted fields; billing-derived cost and renewal properties are added by the billing feature.
+Returns `200` with `data` as an array. Each item includes persisted fields plus computed `nextBillingDate`, `daysUntilNextBilling`, `monthlyCost`, and `yearlyCost`.
+
+`sort=cost` compares monthly-equivalent cost; `sort=nextBilling` compares the computed renewal dates. Values are calculated from the original `startDate` anchor and are not stored in MongoDB.
 
 ```powershell
 curl.exe -i "http://localhost:5000/api/subscriptions?status=active&search=Video&sort=name&order=asc" -H "Authorization: Bearer <jwt>"
@@ -155,7 +157,7 @@ Request:
 
 ### `GET /api/subscriptions/:id`
 
-Returns `200` with one subscription. Invalid IDs return `400`; missing and foreign-owned subscriptions both return `404`.
+Returns `200` with one subscription including the computed `nextBillingDate`, `daysUntilNextBilling`, `monthlyCost`, and `yearlyCost`. Invalid IDs return `400`; missing and foreign-owned subscriptions both return `404`.
 
 ### `PATCH /api/subscriptions/:id`
 
