@@ -16,9 +16,11 @@ export const SUBSCRIPTION_CATEGORIES = [
 
 export const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
 
-export const SUBSCRIPTION_STATUSES = [
-  'trial',
-  'active',
-  'paused',
-  'cancelled',
-];
+export const SUBSCRIPTION_STATUS = Object.freeze({
+  TRIAL: 'trial',
+  ACTIVE: 'active',
+  PAUSED: 'paused',
+  CANCELLED: 'cancelled',
+});
+
+export const SUBSCRIPTION_STATUSES = Object.values(SUBSCRIPTION_STATUS);
