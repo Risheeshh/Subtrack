@@ -7,6 +7,7 @@ import {
   createSubscriptionSchema,
   listSubscriptionsQuerySchema,
   subscriptionIdSchema,
+  subscriptionStatusSchema,
   updateSubscriptionSchema,
 } from '../validators/subscription.validators.js';
 
@@ -33,6 +34,12 @@ router.patch(
   validate(subscriptionIdSchema, 'params'),
   validate(updateSubscriptionSchema),
   asyncHandler(subscriptionController.updateSubscription),
+);
+router.patch(
+  '/:id/status',
+  validate(subscriptionIdSchema, 'params'),
+  validate(subscriptionStatusSchema),
+  asyncHandler(subscriptionController.updateSubscriptionStatus),
 );
 router.delete(
   '/:id',

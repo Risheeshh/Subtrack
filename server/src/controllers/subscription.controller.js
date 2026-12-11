@@ -49,6 +49,19 @@ export async function updateSubscription(req, res) {
   });
 }
 
+export async function updateSubscriptionStatus(req, res) {
+  const subscription = await subscriptionService.updateSubscriptionStatus(
+    req.user.id,
+    req.validated.params.id,
+    req.validated.body.status,
+  );
+
+  res.json({
+    success: true,
+    data: subscription,
+  });
+}
+
 export async function deleteSubscription(req, res) {
   await subscriptionService.deleteSubscription(
     req.user.id,

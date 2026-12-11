@@ -94,6 +94,37 @@ export async function updateSubscription(userId, subscriptionId, changes) {
 }
 
 /**
+ * Changes lifecycle status and maintains cancellation metadata.
+ */
+export async function updateSubscriptionStatus(
+  userId,
+  subscriptionId,
+  status,
+) {
+  const subscription = await getSubscription(userId, subscriptionId);
+
+  if (subscription.status === 'cancelled' && status === 'paused') {
+    throw new AppError(
+      'Reactivate a cancelled subscription before pausing it',
+      400,
+    );
+  }
+
+  if (status === 'cancelled') {
+    if (subscription.status !== 'cancelled') {
+      subscription.cancelledAt = new Date();
+    }
+  } else if (status === 'active') {
+    subscription.cancelledAt = undefined;
+  }
+
+  subscription.status = status;
+  await subscription.save();
+
+  return subscription;
+}
+
+/**
  * Deletes a subscription only when it belongs to the authenticated user.
  */
 export async function deleteSubscription(userId, subscriptionId) {
