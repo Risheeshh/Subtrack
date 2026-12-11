@@ -23,6 +23,27 @@ const editableFields = [
   'notes',
 ];
 
+/**
+ * Converts expired trials for one user to active subscriptions in one update.
+ */
+export async function syncTrialConversions(userId, now = new Date()) {
+  return Subscription.updateMany(
+    {
+      user: userId,
+      status: SUBSCRIPTION_STATUS.TRIAL,
+      trialEndsAt: { $lt: now },
+    },
+    [
+      {
+        $set: {
+          status: SUBSCRIPTION_STATUS.ACTIVE,
+          startDate: '$trialEndsAt',
+        },
+      },
+    ],
+  );
+}
+
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -41,6 +62,8 @@ export async function createSubscription(userId, data) {
  * Lists only the authenticated user's subscriptions with validated filters.
  */
 export async function listSubscriptions(userId, filters) {
+  await syncTrialConversions(userId);
+
   const query = { user: userId };
 
   if (filters.status) {
