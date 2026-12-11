@@ -46,6 +46,9 @@ const subscriptionSchema = new mongoose.Schema(
     },
     trialEndsAt: {
       type: Date,
+      required() {
+        return this.status === SUBSCRIPTION_STATUS.TRIAL;
+      },
     },
     reminderDaysBefore: {
       type: Number,

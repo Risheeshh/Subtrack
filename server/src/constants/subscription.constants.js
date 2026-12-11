@@ -34,3 +34,13 @@ export const TRANSITION_STATUSES = [
   SUBSCRIPTION_STATUS.PAUSED,
   SUBSCRIPTION_STATUS.CANCELLED,
 ];
+
+export const ALERT_TYPE = Object.freeze({
+  RENEWAL: 'renewal',
+  TRIAL_ENDING: 'trial_ending',
+});
+
+export const ALERT_SEVERITY = Object.freeze({
+  URGENT: 'urgent',
+  SOON: 'soon',
+});
