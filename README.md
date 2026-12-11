@@ -261,6 +261,18 @@ curl.exe -i http://localhost:5000/api/summary -H "Authorization: Bearer $token"
 
 Check active-only totals against the subscription list, and verify alert ordering and thresholds against each subscription's reminder setting. `npm --prefix server run test` covers active/trial/paused/cancelled accounting, category totals, alert shapes, severity, and ordering.
 
+### Client routing and API layer
+
+**What it does:** Provides a React/Vite shell with navigation, route handling, reusable formatting, and API modules for authentication, subscriptions, and summaries.
+
+**Why it exists:** Keeping HTTP configuration and response unwrapping in one place prevents pages from duplicating transport details and gives future hooks a consistent API.
+
+**Implementation:** `client/src/App.jsx` defines React Router routes and `client/src/components/AppLayout.jsx` wraps pages with `Navbar`. `client/src/api/client.js` creates the Axios instance using `VITE_API_URL`, adds a stored bearer token to requests, and clears the token and redirects on 401. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` call their matching server endpoints and return envelope `data`. `client/src/utils/constants.js` holds client enum values and the session storage key; `client/src/utils/format.js` centralizes currency, dates, cycle labels, and relative day counts. Dashboard and subscriptions routes currently use temporary page placeholders, which are replaced by the feature UI below.
+
+**Error behavior:** Axios rejects failed responses unchanged for page-level handling. A 401 clears the persisted token and navigates to `/login`; structured server field details remain available on `error.response.data.error.details`.
+
+**Manual verification:** Run `npm run dev` from `client`, open the printed Vite URL, and navigate between Dashboard and Subscriptions. `npm --prefix client run lint` and `npm --prefix client run build` verify the route shell and API modules.
+
 ## Data model
 
 | Model | Fields and constraints |
@@ -288,7 +300,7 @@ The API uses Helmet security headers, a single configured CORS origin, bcrypt pa
 
 ## Development workflow
 
-Each package has `lint`, `format`, and development/build scripts. Commits use concise Conventional Commit subjects. Run the package linter and relevant build or runtime checks before committing changes.
+Each package has `lint`, `format`, and development/build scripts; the server also has `npm test` for unit tests. Commits use concise Conventional Commit subjects. Run the package linter and relevant tests/build before committing changes.
 
 ## Development tooling
 

@@ -10,6 +10,8 @@
 - **Middleware (`server/src/middleware`)** handles cross-cutting request concerns such as authentication, validation, and errors.
 - **Client pages and components** render UI; hooks manage data loading; API modules centralize HTTP calls.
 
+On the client, `client/src/App.jsx` owns route declarations and `AppLayout` provides the shared navigation shell. Page components call hooks, which call a focused API module. Those modules use the shared Axios instance and unwrap the server's `data` envelope. Formatting and shared enums live in `client/src/utils`.
+
 ## Startup and request lifecycle
 
 `server/src/server.js` imports the configured Express app, connects to MongoDB through `server/src/config/db.js`, and only then calls `listen`. `server/src/app.js` builds the Express middleware and route stack but does not open a socket, so it can be imported for testing.
@@ -39,6 +41,8 @@ The summary route authenticates the request and passes `req.user.id` to `getSumm
 ## Configuration and infrastructure
 
 `server/src/config/env.js` loads dotenv and validates `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` with Zod. Invalid configuration throws before the HTTP listener is opened. `server/src/config/db.js` owns the Mongoose connection.
+
+`client/src/api/client.js` reads `VITE_API_URL`, attaches the saved bearer token to requests, and on a 401 removes that token and redirects the browser to `/login`. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` keep resource endpoint calls separate from page components.
 
 The app applies Helmet, CORS restricted to `CLIENT_ORIGIN`, Morgan request logging, and a 1 MB JSON body parser. `GET /api/health` is mounted at `/api/health`; it verifies that the HTTP app responds, while startup itself requires a successful MongoDB connection.
 
