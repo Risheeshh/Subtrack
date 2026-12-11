@@ -154,9 +154,24 @@ curl.exe -i http://localhost:5000/api/auth/me -H "Authorization: Bearer $($sessi
 
 Use an unused email when running the registration command again; duplicate registration returns 409.
 
+### Subscription model and validation
+
+**What it does:** Defines the persisted shape and input rules for user-owned subscriptions, including recurring charges and free trials.
+
+**Why it exists:** A single shared enum set and schema boundary keep stored subscription values consistent across the API and make invalid billing/trial data fail before persistence.
+
+**Implementation:** `server/src/constants/subscription.constants.js` defines categories, billing cycles, and statuses. `server/src/models/Subscription.js` stores the owner reference, name, category, amount, cycle, anchor date, lifecycle status, trial end, reminder lead time, optional payment method/URL/notes, and cancellation timestamp. It adds `{ user: 1, status: 1 }` for owner-scoped status queries. `server/src/validators/subscription.validators.js` defines strict creation, partial update, and lifecycle-status schemas. A trial requires `trialEndsAt` later than both its `startDate` and today. Optional strings have field-specific maximum lengths; amount must be finite and non-negative; reminder lead time is an integer from 0 to 30.
+
+**API surface:** This schema milestone adds no HTTP endpoint; the subscription routes are introduced in the following CRUD feature.
+
+**Verification:** Run `npm --prefix server run lint`. The schema is also checked with a future-dated trial payload and a trial payload missing `trialEndsAt`; the former parses and the latter returns field validation issues.
+
 ## Data model
 
-`User` stores a required trimmed name (1-80 characters), unique lowercase trimmed email (up to 254 characters), a required bcrypt password hash excluded from ordinary queries, and a currency code defaulting to `INR`. Mongoose timestamps provide `createdAt` and `updatedAt`. The subscription schema and its index are documented as introduced.
+| Model | Fields and constraints |
+| --- | --- |
+| `User` | `name` required, trimmed, 1-80 characters; unique `email` required, lowercase, trimmed, at most 254 characters; `passwordHash` required and excluded from normal queries; `currency` defaults to `INR`; timestamps `createdAt` and `updatedAt`. |
+| `Subscription` | `user` required `ObjectId` reference to `User`; `name` 1-80 characters; category enum; `amount` finite and at least 0; `billingCycle` enum; `startDate` required date anchor; `status` enum defaulting to `active`; `trialEndsAt` required for a trial and later than start date and today; `reminderDaysBefore` integer 0-30 default 3; optional `paymentMethod` (100), URL (2048), and `notes` (500); `cancelledAt`; timestamps. Compound index `{ user: 1, status: 1 }`. |
 
 ## API reference
 

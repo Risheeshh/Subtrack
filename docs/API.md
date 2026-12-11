@@ -114,3 +114,13 @@ Unknown routes return `404`:
 ```
 
 Malformed JSON returns `400`. Zod and Mongoose validation errors also return `400` and include `details`, an array of `{ "field": "...", "message": "..." }` values. Invalid IDs return `400`, duplicate-key conflicts return `409`, invalid or expired JWTs return `401`, and oversized JSON request bodies return `413`. Unexpected errors return a generic `500` message; stack details are included only in development.
+
+## Subscription data contract
+
+The subscription API validates names (1-80 characters), category and billing-cycle enums, finite non-negative amounts, dates, optional URL/payment method/notes limits, and integer reminder lead times from 0 to 30. A `trial` status requires a `trialEndsAt` later than both `startDate` and today. Creation and patch endpoints validate their input against these constraints.
+
+Categories: `Entertainment`, `Music`, `Productivity`, `Cloud/Dev Tools`, `Fitness`, `Education`, `News`, `Shopping`, `Utilities`, `Other`.
+
+Billing cycles: `weekly`, `monthly`, `quarterly`, `yearly`.
+
+Statuses: `trial`, `active`, `paused`, `cancelled`.
