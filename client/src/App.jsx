@@ -1,12 +1,15 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/AppLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import Spinner from './components/Spinner.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import SubscriptionFormPage from './pages/SubscriptionFormPage.jsx';
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 
 export default function App() {
   return (
@@ -20,10 +23,9 @@ export default function App() {
               <Route element={<Navigate replace to="/dashboard" />} index />
               <Route
                 element={
-                  <PlaceholderPage
-                    description="Your upcoming renewals and spending summary will appear here."
-                    title="Dashboard"
-                  />
+                  <Suspense fallback={<Spinner label="Loading dashboard" />}>
+                    <DashboardPage />
+                  </Suspense>
                 }
                 path="/dashboard"
               />
