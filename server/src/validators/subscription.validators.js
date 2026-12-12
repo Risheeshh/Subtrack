@@ -57,13 +57,49 @@ export const createSubscriptionSchema = z
   .strict()
   .superRefine(validateTrialDates);
 
+function validateUpdateTrialDate(subscription, context) {
+  if (!subscription.trialEndsAt) {
+    return;
+  }
+
+  const today = startOfDay(new Date());
+
+  if (subscription.trialEndsAt <= today) {
+    context.addIssue({
+      code: 'custom',
+      path: ['trialEndsAt'],
+      message: 'Trial end date must be after today',
+    });
+  }
+}
+
+// NOTE: this schema must not reuse `subscriptionFields` directly.
+// reminderDaysBefore carries a .default(3) there, and .partial() preserves
+// defaults — so every PATCH body would gain reminderDaysBefore: 3 (silently
+// resetting a custom reminder window) and {} would pass validation, making
+// the "at least one field" refine unreachable. Update fields therefore omit
+// defaults (Zod then omits absent keys instead of injecting them).
+const updateSubscriptionFields = {
+  name: subscriptionFields.name,
+  category: subscriptionFields.category,
+  amount: subscriptionFields.amount,
+  billingCycle: subscriptionFields.billingCycle,
+  startDate: subscriptionFields.startDate,
+  trialEndsAt: subscriptionFields.trialEndsAt,
+  reminderDaysBefore: z.number().int().min(0).max(30),
+  paymentMethod: subscriptionFields.paymentMethod,
+  url: subscriptionFields.url,
+  notes: subscriptionFields.notes,
+};
+
 export const updateSubscriptionSchema = z
-  .object(subscriptionFields)
+  .object(updateSubscriptionFields)
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, {
     message: 'At least one field must be provided',
-  });
+  })
+  .superRefine(validateUpdateTrialDate);
 
 export const subscriptionStatusSchema = z
   .object({
