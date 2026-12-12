@@ -31,7 +31,7 @@ The server separates HTTP handling, business rules, persistence, and validation.
 ```text
 server/src/{config,constants,models,routes,controllers,services,middleware,validators,utils,scripts}
 client/src/{api,components,context,hooks,pages,utils}
-docs/{ARCHITECTURE,API,DECISIONS,KNOWN_LIMITATIONS}.md
+docs/{ARCHITECTURE,API,DECISIONS,TESTING,KNOWN_LIMITATIONS}.md
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request lifecycle details.
@@ -403,7 +403,26 @@ The project is built and checked with Node.js, npm, Git, Vite, ESLint, and Prett
 
 ## Testing
 
-Planned.
+All suites run from the package directories; no external MongoDB is needed (integration tests use an in-memory server):
+
+```powershell
+cd server
+npm test            # Vitest unit + API integration (130 tests)
+node --test test/billing.service.test.js test/subscription.service.test.js test/summary.service.test.js  # legacy node:test suites (9 tests)
+
+cd ..\client
+npm test            # React Testing Library component tests (28 tests)
+npm run build       # verify the production client build
+```
+
+| Layer | Location | Tests | Covers |
+| --- | --- | --- | --- |
+| Server unit (Vitest) | `server/tests/unit/` | 75 | Zod validators (auth, subscription create/update/status) and billing/summary edge cases (month-end anchors, alert severity, totals) |
+| Server legacy (`node:test`) | `server/test/` | 9 | Fixed-date billing math, status-transition guards, summary composition |
+| Server API integration (supertest + in-memory MongoDB) | `server/tests/integration/` | 55 | Auth flows, subscription CRUD, strict-validation boundary, lazy trial conversion, summary endpoint, cross-user isolation |
+| Client components (React Testing Library) | `client/src/__tests__/` | 28 | Route guard, subscription form validation/payloads, dashboard states/alerts, subscriptions list filters and confirm-gated delete |
+
+See [docs/TESTING.md](docs/TESTING.md) for commands, scenario details, and fixture/isolation notes, and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for product boundaries and bugs caught during testing.
 
 ## Known limitations
 
@@ -411,5 +430,4 @@ See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for current limitatio
 
 ## Future improvements
 
-- Automated unit and API tests.
 - Optional email reminders and CSV export.
