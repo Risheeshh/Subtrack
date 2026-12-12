@@ -138,7 +138,7 @@ export default function SubscriptionForm({
   onCancel,
   onSubmit,
   serverError,
-  serverFieldErrors,
+  serverFieldErrors = {},
   subscription,
 }) {
   const [values, setValues] = useState(() => getInitialValues(subscription));
