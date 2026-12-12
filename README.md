@@ -74,7 +74,7 @@ The API listens on port `5000` after it connects to MongoDB. Vite prints the cli
 
 ### Seed a local demo account
 
-The seed command creates a demo account and four representative subscriptions in the configured MongoDB database. It creates the user only when the email is unused, adds subscriptions only when that user has none, leaves existing account data untouched, and refuses to run with `NODE_ENV=production`.
+The seed command creates a demo account and 11 representative subscriptions in the configured MongoDB database, including trials ending in 2 and 6 days, renewals due in 1, 3, and 5 days, all billing cycles, paused and cancelled examples, and a Jan-31 monthly anchor. Subscription dates are calculated relative to the run date. It creates the user only when the email is unused, adds subscriptions only when that user has none, leaves existing account data untouched, and refuses to run with `NODE_ENV=production`.
 
 From `server`, after configuring `.env` and starting MongoDB:
 
@@ -409,7 +409,7 @@ All suites run from the package directories; no external MongoDB is needed (inte
 
 ```powershell
 cd server
-npm run test:all    # Vitest unit + API integration and legacy suites (139 tests)
+npm run test:all    # Vitest unit + API integration and legacy suites (140 tests)
 
 cd ..\client
 npm test            # React Testing Library component tests (28 tests)
@@ -418,7 +418,7 @@ npm run build       # verify the production client build
 
 | Layer | Location | Tests | Covers |
 | --- | --- | --- | --- |
-| Server unit (Vitest) | `server/tests/unit/` | 75 | Zod validators (auth, subscription create/update/status) and billing/summary edge cases (month-end anchors, alert severity, totals) |
+| Server unit (Vitest) | `server/tests/unit/` | 76 | Zod validators (auth, subscription create/update/status), billing/summary edge cases (month-end anchors, alert severity, totals), and run-relative seed data |
 | Server legacy (`node:test`) | `server/test/` | 9 | Fixed-date billing math, status-transition guards, summary composition |
 | Server API integration (supertest + in-memory MongoDB) | `server/tests/integration/` | 55 | Auth flows, subscription CRUD, strict-validation boundary, lazy trial conversion, summary endpoint, cross-user isolation |
 | Client components (React Testing Library) | `client/src/__tests__/` | 28 | Route guard, subscription form validation/payloads, dashboard states/alerts, subscriptions list filters and confirm-gated delete |

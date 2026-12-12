@@ -1,11 +1,10 @@
 import bcrypt from 'bcryptjs';
-import { addDays, startOfDay, subDays } from 'date-fns';
 import mongoose from 'mongoose';
 import { connectDatabase } from '../config/db.js';
 import { env } from '../config/env.js';
-import { SUBSCRIPTION_STATUS } from '../constants/subscription.constants.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
+import { createDemoSubscriptions } from './seedData.js';
 import { registerSchema } from '../validators/auth.validators.js';
 
 function getSeedConfig() {
@@ -21,56 +20,6 @@ function getSeedConfig() {
   }
 
   return { ...credentials, currency };
-}
-
-function createDemoSubscriptions(userId, today = new Date()) {
-  const date = startOfDay(today);
-
-  return [
-    {
-      user: userId,
-      name: 'Stream Plan',
-      category: 'Entertainment',
-      amount: 12.99,
-      billingCycle: 'monthly',
-      startDate: subDays(date, 27),
-      status: SUBSCRIPTION_STATUS.ACTIVE,
-      reminderDaysBefore: 3,
-      paymentMethod: 'Credit card',
-    },
-    {
-      user: userId,
-      name: 'Cloud Storage',
-      category: 'Cloud/Dev Tools',
-      amount: 49.99,
-      billingCycle: 'yearly',
-      startDate: subDays(date, 360),
-      status: SUBSCRIPTION_STATUS.ACTIVE,
-      reminderDaysBefore: 7,
-      url: 'https://example.com',
-    },
-    {
-      user: userId,
-      name: 'Design Trial',
-      category: 'Productivity',
-      amount: 19.99,
-      billingCycle: 'monthly',
-      startDate: subDays(date, 2),
-      status: SUBSCRIPTION_STATUS.TRIAL,
-      trialEndsAt: addDays(date, 10),
-      reminderDaysBefore: 3,
-    },
-    {
-      user: userId,
-      name: 'Fitness Membership',
-      category: 'Fitness',
-      amount: 29.99,
-      billingCycle: 'monthly',
-      startDate: subDays(date, 12),
-      status: SUBSCRIPTION_STATUS.PAUSED,
-      reminderDaysBefore: 3,
-    },
-  ];
 }
 
 async function seed() {

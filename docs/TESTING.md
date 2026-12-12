@@ -3,7 +3,7 @@
 SubTrack has four automated test layers: server Vitest unit tests,
 server legacy `node:test` suites, server API integration tests against an
 in-memory MongoDB, and client React Testing Library component tests.
-All counts below are from a verified run (167 tests total, all passing).
+All counts below are from a verified run (168 tests total, all passing).
 
 ## Contents
 
@@ -17,7 +17,7 @@ All counts below are from a verified run (167 tests total, all passing).
 Run each suite from its package directory:
 
 ```powershell
-# Server — Vitest unit + integration and legacy node:test suites (139 tests)
+# Server — Vitest unit + integration and legacy node:test suites (140 tests)
 cd server
 npm run test:all
 
@@ -48,12 +48,12 @@ Notes:
 
 | Layer | Runner | Files | Tests | Key scenarios verified |
 | --- | --- | --- | --- | --- |
-| Server unit | Vitest (`server/tests/unit/`) | `validators.test.js` (58), `billing.edge.test.js` (17) | 75 | Register/login schemas (valid, bad email, short/>72-byte password, blank/missing name); create schema `.strict()` (unknown `user`/`cancelledAt` keys rejected), amount/cycle/category enum and `reminderDaysBefore` 0–30 bounds, trial-date rules; update schema partial-update semantics and past-`trialEndsAt` rejection; status/id/query schemas. Billing edge cases with run-relative fixtures: Jan 31 anchor clamping to Feb 29, 2024 and back to Mar 31 without drift (incl. non-leap Feb 28 → Mar 31), alert severity/filtering (`urgent` daysLeft 1, `soon` ≤ `reminderDaysBefore`, `trial_ending`, paused/cancelled excluded), monthly/yearly totals excluding trial/paused/cancelled with trial spend reported separately. |
+| Server unit | Vitest (`server/tests/unit/`) | `validators.test.js` (58), `billing.edge.test.js` (17), `seedData.test.js` (1) | 76 | Register/login schemas (valid, bad email, short/>72-byte password, blank/missing name); create schema `.strict()` (unknown `user`/`cancelledAt` keys rejected), amount/cycle/category enum and `reminderDaysBefore` 0–30 bounds, trial-date rules; update schema partial-update semantics and past-`trialEndsAt` rejection; status/id/query schemas. Billing edge cases with run-relative fixtures: Jan 31 anchor clamping to Feb 29, 2024 and back to Mar 31 without drift (incl. non-leap Feb 28 → Mar 31), alert severity/filtering (`urgent` daysLeft 1, `soon` ≤ `reminderDaysBefore`, `trial_ending`, paused/cancelled excluded), monthly/yearly totals excluding trial/paused/cancelled with trial spend reported separately. Seed data coverage verifies dynamic trial and renewal dates, reminder windows, lifecycle states, categories, and the Jan-31 anchor. |
 | Server legacy | `node:test` (`server/test/`) | `billing.service.test.js`, `subscription.service.test.js`, `summary.service.test.js` | 9 | Fixed-date billing math (monthly/quarterly/yearly month-end clamping from a Jan 31 anchor, leap-year anniversaries, `daysUntil`); subscription service validation, trial conversion, and status-transition guards (paused/cancelled, `cancelledAt` lifecycle); summary totals, category breakdowns, and alert composition. |
 | Server integration | Vitest + supertest + `mongodb-memory-server` (`server/tests/integration/`) | `auth.test.js` (13), `subscriptions.test.js` (42), harness `setup.js` | 55 | HTTP-level flows against the real Express app (`supertest(app)`, no listener): register → 201 + JWT + no `passwordHash` leakage, duplicate email → 409, invalid input → 400, login wrong/nonexistent credentials → 401 (identical message), `/api/auth/me` and the `authenticate` guard (missing/malformed/wrong-secret/expired token → 401). Subscriptions: create binds `user` from JWT (strict Zod rejects `user`, `cancelledAt`, expired trial with 400), owner-scoped list with `status`/`category`/`search` filters and sorting, single fetch 200/404/400, PATCH update (including `reminderDaysBefore` preservation), status transitions (`cancelledAt` set/cleared/preserved, invalid transitions → 400, no PUT route → 404), delete → subsequent 404, lazy trial auto-conversion on list and summary reads, summary totals/alerts end-to-end, and cross-user isolation (foreign GET/PATCH/status/DELETE → 404). |
 | Client component | Vitest + React Testing Library + jsdom (`client/src/__tests__/`) | `ProtectedRoute.test.jsx` (4), `SubscriptionForm.test.jsx` (10), `Dashboard.test.jsx` (6), `Subscriptions.test.jsx` (8), harness `setup.js` | 28 | Route guard: unauthenticated redirect to `/login`, authenticated render, restoring-session spinner, session-error panel. Form: required/negative-amount and reminder-range validation blocks `onSubmit`, `trialEndsAt` field revealed for `trial` status and required to be after today, clean typed payload (numeric `amount`, trimmed strings, `undefined` optionals). Dashboard: loading spinner, zero-state rendering, server-error banner + retry, totals/counts/trial spend, urgent/soon/trial-ending alerts. Subscriptions page: formatted amounts/cycles/status badges, status/category/search API params (300 ms debounce), delete and cancel flows gated behind `ConfirmationDialog` (API called only after confirmation). |
 
-Total: **167 automated tests** (130 server Vitest + 9 legacy `node:test` +
+Total: **168 automated tests** (131 server Vitest + 9 legacy `node:test` +
 28 client), plus the production client build (`npm run build` in
 `client/`) as a build-level check.
 

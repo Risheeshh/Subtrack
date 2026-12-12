@@ -47,3 +47,9 @@
 - **Decision:** Convert expired trials lazily in one per-user `updateMany` at the start of list and summary reads.
 - **Alternatives:** Run a scheduled background job; convert each trial separately when encountered.
 - **Reason:** Lazy conversion keeps state current when it is read without a scheduler or one-write-per-record loop. Filtering by user and `status=trial` makes the update idempotent, and the update pipeline sets the first paid billing anchor to `trialEndsAt`.
+
+## Demo seed data dates
+
+- **Decision:** Calculate demo subscription dates from the seed run date, and anchor the month-end example to the most recent past January 31.
+- **Alternatives:** Use fixed dates for the alert examples or a fixed historical date for the Jan-31 anchor.
+- **Reason:** Relative dates keep the two trial-ending and three renewal alert examples useful in screenshots on any run day. Monthly renewal anchors are chosen so their next cycle lands exactly on the target date, including month-end days. Choosing the most recent Jan-31 anchor preserves that edge case while keeping all seed dates run-relative.
