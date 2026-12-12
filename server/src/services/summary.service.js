@@ -105,6 +105,7 @@ export function buildSummary(subscriptions, today = new Date()) {
   );
 
   return {
+    subscriptionCount: subscriptions.length,
     ...totals,
     byCategory: [...categories.values()].sort((left, right) =>
       left.category.localeCompare(right.category),

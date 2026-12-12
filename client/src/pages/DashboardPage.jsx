@@ -101,6 +101,22 @@ export default function DashboardPage() {
         <Spinner label="Loading spending summary" />
       ) : error ? (
         <ErrorState message={error} onRetry={refresh} />
+      ) : summary.subscriptionCount === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h2 className="text-xl font-semibold text-slate-900">
+            Start tracking your subscriptions
+          </h2>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
+            Add a subscription or free trial to see your spending and upcoming
+            renewals here.
+          </p>
+          <Link
+            className="mt-5 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            to="/subscriptions/new"
+          >
+            Add your first subscription
+          </Link>
+        </div>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

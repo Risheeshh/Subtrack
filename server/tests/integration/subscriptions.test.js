@@ -361,6 +361,7 @@ describe('lazy trial auto-conversion (syncTrialConversions)', () => {
     expect(res.status).toBe(200);
 
     const summary = dataOf(res);
+    expect(summary.subscriptionCount).toBe(1);
     expect(summary.trialCount).toBe(0);
     expect(summary.activeCount).toBe(1);
     expect(summary.monthlyTotal).toBe(expiredTrial.amount);
@@ -386,6 +387,7 @@ describe('GET /api/summary — dashboard totals and alerts', () => {
     expect(res.status).toBe(200);
 
     const summary = dataOf(res);
+    expect(summary.subscriptionCount).toBe(7);
     // Active monthly: 649 + 999*52/12 (=4329) + 129 + 450
     expect(summary.monthlyTotal).toBe(5557);
     expect(summary.yearlyTotal).toBe(66_684);

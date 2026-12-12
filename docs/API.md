@@ -210,6 +210,7 @@ Success (`200`):
 {
   "success": true,
   "data": {
+    "subscriptionCount": 4,
     "monthlyTotal": 152,
     "yearlyTotal": 1824,
     "activeCount": 2,
@@ -237,7 +238,7 @@ Success (`200`):
 }
 ```
 
-Only active subscriptions contribute to current totals and `byCategory`. Trials are excluded from current spend and included in `pendingAfterTrials` as a monthly equivalent. Paused and cancelled subscriptions are excluded. Alerts include active renewal dates and trial end dates within their reminder window; they are sorted by `daysLeft`. Severity is `urgent` for 0-1 days and `soon` for more than 1 day.
+`subscriptionCount` includes every subscription status for the authenticated user. Only active subscriptions contribute to current totals and `byCategory`. Trials are excluded from current spend and included in `pendingAfterTrials` as a monthly equivalent. Paused and cancelled subscriptions are excluded. Alerts include active renewal dates and trial end dates within their reminder window; they are sorted by `daysLeft`. Severity is `urgent` for 0-1 days and `soon` for more than 1 day.
 
 Manual check:
 

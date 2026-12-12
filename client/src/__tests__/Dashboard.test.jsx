@@ -48,25 +48,21 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Monthly spend')).not.toBeInTheDocument();
   });
 
-  it('renders zero-state cards and placeholders for a user with no subscriptions', async () => {
+  it('shows a first-subscription call-to-action when the account is empty', async () => {
     getSummary.mockResolvedValue(mockEmptySummary);
 
     renderDashboard();
 
-    // NOTE: DashboardPage has no dedicated empty-state CTA — with zero
-    // subscriptions it renders ₹0 totals and the chart/alerts placeholders.
-    // (Flagged as a possible UX gap; tests assert the actual rendering.)
-    const zeroAmounts = await screen.findAllByText(inr(0));
-    expect(zeroAmounts.length).toBeGreaterThanOrEqual(2); // monthly + yearly cards
-    expect(screen.getAllByText('0').length).toBe(2); // active + free-trial counts
     expect(
-      screen.getByText('Active subscription spending will appear here.'),
+      await screen.findByText('Start tracking your subscriptions'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'No upcoming renewals or trial endings in your reminder windows.',
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Add your first subscription' }),
+    ).toHaveAttribute('href', '/subscriptions/new');
+    expect(screen.queryByText('Monthly spend')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('No upcoming renewals or trial endings in your reminder windows.'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders the server error message when the summary request rejects', async () => {

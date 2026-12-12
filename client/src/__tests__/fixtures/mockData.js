@@ -199,6 +199,7 @@ export const mockSubscriptions = [
 
 /** GET /api/summary `data` for the seed used in the integration suite. */
 export const mockSummary = {
+  subscriptionCount: 7,
   monthlyTotal: 5557,
   yearlyTotal: 66684,
   activeCount: 4,
@@ -241,6 +242,7 @@ export const mockSummary = {
 };
 
 export const mockEmptySummary = {
+  subscriptionCount: 0,
   monthlyTotal: 0,
   yearlyTotal: 0,
   activeCount: 0,

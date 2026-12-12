@@ -9,7 +9,7 @@
 - **Local token storage:** The browser stores bearer tokens in `localStorage` so sessions survive refreshes. JavaScript can access these tokens, making them exposed to a successful cross-site scripting attack.
 - **No PUT endpoint:** Subscription updates are `PATCH`-only (partial updates). There is intentionally no `PUT /api/subscriptions/:id` route; `PUT` requests return 404.
 - **Auth rate limit scope:** All `/api/auth/*` endpoints share one limit of 10 requests per 15 minutes per IP (profile reads included), which is tight for automated end-to-end flows against a single IP.
-- **Dashboard empty state:** A user with zero subscriptions sees ₹0.00-style zero totals and placeholder text on the dashboard rather than a dedicated call-to-action; the guided empty state exists on the Subscriptions page only. Alert severity badges also use display labels ("Soon" for urgent, "Upcoming" for soon) rather than the severity names themselves.
+- **Alert severity badges:** Dashboard alert severity badges use display labels ("Soon" for urgent, "Upcoming" for soon) rather than the severity names themselves.
 - **Database integration coverage:** Automated integration tests run against an in-memory MongoDB (`mongodb-memory-server`) with seeded fixtures. They do not exercise migrations, production Atlas behaviour, or multi-instance deployment. Run the application against a local MongoDB or Atlas database for deployment verification.
 - **MongoDB required at startup:** The API waits for a successful MongoDB connection before listening. The health endpoint does not make the server independent of the database.
 
