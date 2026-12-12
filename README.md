@@ -352,11 +352,11 @@ The bearer token is stored under `subtrack_token` in `localStorage`, as configur
 
 **Why it exists:** The dashboard turns the existing per-user summary endpoint into an at-a-glance view of current commitments and dates that need attention.
 
-**Implementation:** `client/src/hooks/useSummary.js` loads the summary with stale-request protection, retry, and explicit error states. `client/src/pages/DashboardPage.jsx` formats totals using the signed-in user's currency and renders upcoming alerts with urgency and empty states. `client/src/components/SpendingByCategoryChart.jsx` renders a responsive Recharts bar chart plus a screen-reader text equivalent. Dashboard loading is code-split in `client/src/App.jsx`.
+**Implementation:** `client/src/hooks/useSummary.js` loads the summary with stale-request protection, retry, and explicit error states. `client/src/pages/DashboardPage.jsx` formats totals using the signed-in user's currency, renders upcoming alerts with urgency, and shows a first-subscription call-to-action instead of zero-value summary cards when `subscriptionCount` is zero. The summary count includes paused and cancelled subscriptions, so those accounts retain their regular dashboard. `client/src/components/SpendingByCategoryChart.jsx` renders a responsive Recharts bar chart plus a screen-reader text equivalent. Dashboard loading is code-split in `client/src/App.jsx`.
 
 **API surface:** Calls `GET /api/summary` through `client/src/api/summary.js`; the response shape and active/trial accounting are documented in [docs/API.md](docs/API.md).
 
-**Manual verification:** With subscriptions and trials in the account, compare dashboard totals and category values to the API response. Check that trials are excluded from current spend but shown in the trial count and pending monthly cost. Confirm alerts are ordered by urgency/date, the empty-alert message appears outside reminder windows, and a failed request offers Retry.
+**Manual verification:** With subscriptions and trials in the account, compare dashboard totals and category values to the API response. Check that trials are excluded from current spend but shown in the trial count and pending monthly cost. Confirm alerts are ordered by urgency/date, the empty-alert message appears outside reminder windows, and a failed request offers Retry. For an account with no subscriptions, verify summary cards are replaced by an “Add your first subscription” link to `/subscriptions/new`.
 
 ### Login and registration UI
 
