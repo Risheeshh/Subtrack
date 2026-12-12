@@ -4,6 +4,25 @@
 
 SubTrack helps people track recurring subscriptions and free trials, see their true monthly and yearly costs, and spot upcoming renewals before they are charged. It is a full-stack MERN application with individually scoped accounts.
 
+## Table of contents
+
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Features in detail](#features-in-detail)
+- [Data model](#data-model)
+- [API reference](#api-reference)
+- [Billing logic](#billing-logic)
+- [Error handling and validation](#error-handling-and-validation)
+- [Security](#security)
+- [Development workflow](#development-workflow)
+- [Development tooling](#development-tooling)
+- [Testing](#testing)
+- [Known limitations](#known-limitations)
+- [Future improvements](#future-improvements)
+
 ## Features
 
 - Account registration, login, and private user sessions.
@@ -19,7 +38,12 @@ SubTrack helps people track recurring subscriptions and free trials, see their t
 - **Tailwind CSS** provides responsive utility-first styling.
 - **Recharts** renders the dashboard's category-spending chart.
 - **Zod** validates server configuration and request input.
+- **Vitest and `node:test`** run server unit, integration, and legacy tests, plus client component tests.
+- **React Testing Library** tests React components, forms, and user interactions in jsdom.
+- **Supertest and `mongodb-memory-server`** run isolated end-to-end API integration tests against an in-memory database.
+- **GitHub Actions** runs Node 20 lint, test, and client-build checks on pushes and pull requests.
 - **ESLint and Prettier** enforce code quality and consistent formatting.
+
 
 ## Architecture
 
@@ -397,11 +421,11 @@ The API uses Helmet security headers, a single configured CORS origin, bcrypt pa
 
 ## Development workflow
 
-Each package has `lint`, `format`, and development/build scripts; the server also has `npm test` for unit tests. Commits use concise Conventional Commit subjects. Run the package linter and relevant tests/build before committing changes.
+Both packages provide lint and test scripts; each also includes format and development scripts, and the client provides a production build. See [Testing](#testing) for the commands. Commits use concise Conventional Commit subjects. Run lint, tests, and the client build before committing changes.
 
 ## Development tooling
 
-The project is built and checked with Node.js, npm, Git, Vite, ESLint, and Prettier. The Code0 VS Code extension was not used during this implementation.
+The project is built and checked with Node.js, npm, Git, Vite, ESLint, and Prettier. 
 
 ## Testing
 
