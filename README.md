@@ -1,5 +1,7 @@
 # SubTrack
 
+[![CI](https://github.com/Risheeshh/Subtrack/actions/workflows/ci.yml/badge.svg)](https://github.com/Risheeshh/Subtrack/actions/workflows/ci.yml)
+
 SubTrack helps people track recurring subscriptions and free trials, see their true monthly and yearly costs, and spot upcoming renewals before they are charged. It is a full-stack MERN application with individually scoped accounts.
 
 ## Features
