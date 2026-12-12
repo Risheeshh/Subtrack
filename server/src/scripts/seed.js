@@ -10,8 +10,8 @@ import { registerSchema } from '../validators/auth.validators.js';
 function getSeedConfig() {
   const credentials = registerSchema.parse({
     name: process.env.SEED_NAME || 'SubTrack Demo User',
-    email: process.env.SEED_EMAIL,
-    password: process.env.SEED_PASSWORD,
+    email: process.env.SEED_EMAIL || 'demo@subtrack.com',
+    password: process.env.SEED_PASSWORD || 'DemoUser123!',
   });
   const currency = process.env.SEED_CURRENCY || 'INR';
 
