@@ -407,8 +407,7 @@ All suites run from the package directories; no external MongoDB is needed (inte
 
 ```powershell
 cd server
-npm test            # Vitest unit + API integration (130 tests)
-node --test test/billing.service.test.js test/subscription.service.test.js test/summary.service.test.js  # legacy node:test suites (9 tests)
+npm run test:all    # Vitest unit + API integration and legacy suites (139 tests)
 
 cd ..\client
 npm test            # React Testing Library component tests (28 tests)
