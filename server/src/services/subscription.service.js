@@ -41,6 +41,7 @@ export async function syncTrialConversions(userId, now = new Date()) {
         },
       },
     ],
+    { updatePipeline: true }
   );
 }
 

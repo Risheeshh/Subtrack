@@ -4,6 +4,7 @@ export default function FormField({
   id,
   label,
   maxLength,
+  name,
   onChange,
   type = 'text',
   value,
@@ -26,6 +27,7 @@ export default function FormField({
         }`}
         id={id}
         maxLength={maxLength}
+        name={name ?? id}
         onChange={onChange}
         required
         type={type}
