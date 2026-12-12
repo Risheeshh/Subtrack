@@ -8,6 +8,8 @@
     "start": "node src/server.js",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:legacy": "node --test test/billing.service.test.js test/subscription.service.test.js test/summary.service.test.js",
+    "test:all": "npm test && npm run test:legacy",
     "seed": "node src/scripts/seed.js",
     "format": "prettier --write ."
   },

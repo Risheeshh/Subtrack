@@ -17,14 +17,9 @@ All counts below are from a verified run (167 tests total, all passing).
 Run each suite from its package directory:
 
 ```powershell
-# Server — Vitest unit + integration projects (130 tests)
+# Server — Vitest unit + integration and legacy node:test suites (139 tests)
 cd server
-npm test
-
-# Server — legacy node:test suites (9 tests; explicit file list because
-# `node --test test/*.test.js` shell-glob expansion does not work in
-# PowerShell/cmd on Windows)
-node --test test/billing.service.test.js test/subscription.service.test.js test/summary.service.test.js
+npm run test:all
 
 # Client — Vitest + React Testing Library component tests (28 tests)
 cd client
@@ -39,12 +34,13 @@ Notes:
 - The server `npm test` script (`vitest run`) executes two Vitest
   **projects** defined in `server/vitest.config.js`: `unit` (pure logic,
   no database) and `integration` (API tests with `tests/integration/setup.js`
-  as its setup file). `passWithNoTests: true` is set so the runner exits 0
-  even at scaffold stage.
+  as its setup file). `npm run test:all` runs this followed by
+  `npm run test:legacy`.
 - The legacy suites under `server/test/` use Node's built-in `node:test`
   runner, not Vitest. Vitest deliberately does not collect them (its
-  `include` is scoped to `tests/**`); run them with the explicit
-  `node --test` command above.
+  `include` is scoped to `tests/**`). The `test:legacy` script uses an
+  explicit file list because shell-glob expansion in `node --test` is not
+  portable across PowerShell, cmd, and Unix shells.
 - Integration tests need no external MongoDB: `mongodb-memory-server`
   boots a local in-memory mongod (binary cached after first run).
 
