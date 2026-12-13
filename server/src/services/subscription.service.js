@@ -167,6 +167,9 @@ export async function updateSubscriptionStatus(
     }
   } else if (status === SUBSCRIPTION_STATUS.ACTIVE) {
     subscription.cancelledAt = undefined;
+    if (subscription.status === SUBSCRIPTION_STATUS.TRIAL) {
+      subscription.startDate = subscription.trialEndsAt;
+    }
   }
 
   subscription.status = status;

@@ -295,6 +295,27 @@ describe('PATCH /api/subscriptions/:id/status — transitions', () => {
     expect(dataOf(reactivated).cancelledAt).toBeFalsy();
   });
 
+  it('activating a trial anchors billing to its trial end date', async () => {
+    const trial = await Subscription.create({
+      ...trialActive,
+      user: userAId,
+    });
+
+    const res = await patch(`/api/subscriptions/${trial._id}/status`, tokenA)
+      .send({ status: 'active' });
+
+    expect(res.status).toBe(200);
+    expect(dataOf(res).status).toBe('active');
+    expect(new Date(dataOf(res).startDate).getTime()).toBe(
+      new Date(trialActive.trialEndsAt).getTime(),
+    );
+
+    const stored = await Subscription.findById(trial._id);
+    expect(stored.startDate.getTime()).toBe(
+      new Date(trialActive.trialEndsAt).getTime(),
+    );
+  });
+
   it('re-cancelling keeps the original cancelledAt', async () => {
     const first = await setStatus('cancelled');
     const second = await setStatus('cancelled');
