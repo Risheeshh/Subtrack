@@ -327,6 +327,9 @@ describe('PATCH /api/subscriptions/:id/status — transitions', () => {
     expect(new Date(dataOf(res).startDate).getTime()).toBe(
       new Date(trialActive.trialEndsAt).getTime(),
     );
+    expect(new Date(dataOf(res).nextBillingDate).getTime()).toBe(
+      new Date(trialActive.trialEndsAt).getTime(),
+    );
 
     const stored = await Subscription.findById(trial._id);
     expect(stored.startDate.getTime()).toBe(

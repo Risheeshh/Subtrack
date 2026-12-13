@@ -48,7 +48,7 @@ export async function updateSubscription(req, res) {
 
   res.json({
     success: true,
-    data: subscription,
+    data: withBillingFields(subscription),
   });
 }
 
@@ -61,7 +61,7 @@ export async function updateSubscriptionStatus(req, res) {
 
   res.json({
     success: true,
-    data: subscription,
+    data: withBillingFields(subscription),
   });
 }
 
