@@ -6,11 +6,13 @@ SubTrack helps people track recurring subscriptions and free trials, see their t
 
 ## Table of contents
 
+- [Screenshots & Test Run Demo](#screenshots-&-test-run-demo)
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
+- [Code0 Activities](#Code0-activities)
 - [Features in detail](#features-in-detail)
 - [Data model](#data-model)
 - [API reference](#api-reference)
@@ -23,6 +25,28 @@ SubTrack helps people track recurring subscriptions and free trials, see their t
 - [Known limitations](#known-limitations)
 - [Future improvements](#future-improvements)
 
+## Screenshots & Test Run Demo
+
+### Automated Test Suite Execution
+
+![Running unit, integration, and component tests](docs/screenshots/test-run.gif)
+
+*End-to-end execution of the server Vitest unit/integration suites (`npm test`), legacy `node:test` suites, and client React Testing Library component tests.*
+
+### Application Workflows
+
+#### Dashboard Overview
+![SubTrack dashboard showing monthly/yearly totals, upcoming alerts, and category breakdown](docs/screenshots/01-dashboard.png)
+
+#### Subscriptions Management & Filters
+![Subscriptions list with search, status/category filters, and quick actions](docs/screenshots/02-subscriptions.png) 
+![](docs/screenshots/03-subscriptions.png)
+
+#### Trial Tracking & Form Validation
+![Add subscription modal showing conditional trial end date and inline validation](docs/screenshots/04-trial-validation.png)
+
+#### Cancel Safeuard
+![Showing proper safeguard for cancelling any subscriptions](docs/screenshots/05-cancel-safeguard.png)
 ## Features
 
 - Account registration, login, and private user sessions.
@@ -130,6 +154,146 @@ The email and password are required; the name and currency default to `SubTrack 
 | `SEED_CURRENCY` | Server seed command | Optional three-letter display currency (default `INR`) |
 
 Never commit `.env` files or real credentials. Only example environment files belong in version control.
+
+## Code0 activities
+
+#### 1. Understanding the codebase before writing tests
+
+Before any tests existed, I used Code0 to understand how the application
+actually behaves at its boundaries. That understanding shaped the whole test
+design:
+
+- `server/src/config/env.js` validates the environment at import time and
+  `app.js` imports it, so the integration harness has to set `MONGODB_URI` and
+  a 32+ character `JWT_SECRET` *before* the app is imported.
+- The create schema is `.strict()`, so some real states (an expired trial, a
+  `cancelledAt` value) cannot be produced through the API. Tests seed those
+  directly through Mongoose, which is how lazy trial conversion is exercised.
+- The auth router's limit of 10 requests per 15 minutes effectively allows 9,
+  so auth tests budget their HTTP calls and test the shared `authenticate`
+  middleware through an unlimited route instead.
+- `buildSummary` reads `subscription._id`, so summary fixtures must mirror
+  Mongoose documents.
+
+**Outcome:** the fixture and isolation design documented in
+`docs/TESTING.md`, with fixtures whose field names mirror the Mongoose models
+and Zod schemas exactly and whose dates are computed relative to the run date.
+
+#### 2. API and database integration testing
+
+Code0 helped me build the integration layer: 55 tests that run
+`supertest(app)` against the real Express app (no listener, thanks to the
+`app.js`/`server.js` split) and an in-memory MongoDB from
+`mongodb-memory-server`. The harness starts one server per test file, connects
+Mongoose, and wipes every collection before each test. The suites cover:
+
+- Auth: registration with no `passwordHash` leakage, duplicate email (409),
+  identical 401 messages for unknown email and wrong password, and expired,
+  malformed and wrong-secret tokens.
+- Subscriptions: ownership derived from the JWT, owner-scoped filtering and
+  sorting, PATCH semantics, status transitions with `cancelledAt` handling,
+  and delete followed by 404.
+- Lazy trial conversion on list and summary reads, summary totals and alerts
+  end to end, and cross-user isolation (another user's GET, PATCH, status
+  change or DELETE returns 404).
+
+**Outcome:** 131 server Vitest tests (unit and integration) plus 9 legacy
+`node:test` tests, all passing.
+
+#### 3. Debugging
+
+Writing tests against the real schemas and components surfaced two genuine
+application bugs, and Code0 helped diagnose and fix both:
+
+- **Zod default injection in the update schema.** The update schema was built by
+  applying `.partial()` to the create fields, and `reminderDaysBefore` carries
+  `.default(3)`. Zod keeps defaults through `.partial()`, so every PATCH silently
+  gained `reminderDaysBefore: 3`, resetting a custom reminder window on any
+  edit. It also meant `{}` parsed to a non-empty object, so the "at least one
+  field" rule could never fire. The fix was a dedicated field set without
+  defaults, plus a rule rejecting a past `trialEndsAt` on update (create already
+  enforced it). Regression tests exist at the unit level
+  (`validators.test.js`) and over HTTP (`subscriptions.test.js`).
+- **`SubscriptionForm` crash without `serverFieldErrors`.** `fieldError()` read
+  `serverFieldErrors[name]` with no default, so rendering the form without the
+  prop threw a `TypeError`. The live app was unaffected because its only caller
+  always passes `{}`, but the component was fragile. Fixed with a default value.
+
+It also helped me work through test-infrastructure failures: Vitest collecting
+the legacy `node:test` suites and failing ("No test suite found"), the wrong
+jest-dom entry point under Vitest, and React Testing Library renders
+accumulating between tests because automatic cleanup is off when Vitest globals
+are disabled.
+
+**Outcome:** both application bugs fixed with regression tests, and a documented
+log of each infrastructure issue in `docs/TESTING.md`.
+
+#### 4. Component development and testing
+
+I used Code0 to write the 28 React Testing Library tests, covering the route
+guard, the subscription form, the dashboard and the subscriptions page. Notable
+details:
+
+- jsdom implements neither `ResizeObserver` (needed by Recharts'
+  `ResponsiveContainer`) nor `<dialog>.showModal()` (needed by
+  `ConfirmationDialog`), so the test setup stubs both.
+- Components are tested by mocking the API modules and the auth context, so no
+  network is involved.
+- Client fixtures mirror the backend response contracts, and amounts tie out
+  with the server fixtures (monthly total 5557, yearly 66684) so both suites
+  assert the same numbers.
+- The 300 ms search debounce is covered, and delete and cancel flows are
+  asserted to call the API only after confirmation in the dialog.
+
+**Outcome:** 28 passing component tests and a passing production build.
+
+#### 5. Refactoring and maintainability
+
+Code0 helped me make the test setup and the code under test easier to maintain:
+
+- Split the Vitest configuration into `unit` and `integration` projects scoped
+  to `tests/**`, so the legacy runner and the new one coexist cleanly.
+- Added `test:legacy` and `test:all` scripts (with an explicit file list because
+  shell globbing for `node --test` is not portable across PowerShell, cmd and
+  Unix), so one command runs every server test.
+- Moved test runners and Testing Library packages from `dependencies` to
+  `devDependencies` in both packages.
+- Separated the update schema's field set from the create schema's, removing the
+  coupling that caused the default-injection bug.
+- Added a test that checks the demo seed data (dynamic trial and renewal dates,
+  reminder windows, lifecycle states, categories and the Jan-31 anchor).
+
+**Outcome:** 168 automated tests in total (131 server Vitest, 9 legacy
+`node:test`, 28 client), all passing, with the commands documented.
+#### Other use cases 
+### Case 1 — billing anchor clamping (`getNextBillingDate`)
+
+**Question:** "If a subscription starts on Jan 31, what's its next billing date in February?" — the kind of edge case that breaks monthly anchors in short months.
+
+**FUNCTIONS trace:** `getNextBillingDate` is defined in `server/src/services/billing.service.js:77`. Its callers:
+- `server/src/services/subscription.service.js` — `listSubscriptions` sorts by `getNextBillingDate(...).getTime()` (the `sort=nextBilling` option).
+- `server/src/services/summary.service.js` — `buildSummary` computes `nextBillingDate` for renewal alerts.
+- `server/src/services/billing.service.js` itself — `withBillingFields` calls it, alongside `toMonthlyCost`/`toYearlyCost`, which feed the controller responses.
+
+**GRAPH view:** at directory level, `server/src/services` imports `server/src/utils`, `server/src/models`, `server/src/constants`, `server/src/config` and `server/src/validators`. At file level inside `services`, `billing.service.js` imports no other project service, but is imported by both `subscription.service.js` and `summary.service.js` — so a change to billing logic touches both the list endpoint and the summary endpoint.
+
+**What we found :** billing dates are computed on the fly from the original `startDate` anchor each cycle — not chained month-to-month — so a Jan-31 subscription lands on Feb 29 in 2024 (leap year), then back to Mar 31, Apr 30, May 31. The `jan31Anchor` suite in `server/tests/unit/billing.edge.test.js` locks this in (6 tests covering 2024/2025). 
+
+### Case 2 — lazy trial conversion (`syncTrialConversions`)
+
+**Question:** "What happens to a trial that expired while the user wasn't looking?"
+
+**FUNCTIONS trace:** `syncTrialConversions` is defined in `server/src/services/subscription.service.js:29`. It runs a Mongoose `updateMany` with an update pipeline (`status → active`, `startDate → trialEndsAt`) for trials whose `trialEndsAt` is before now. Callers:
+- `listSubscriptions` — converts before every list read.
+- `getSummary` (`server/src/services/summary.service.js:120`) — converts before every summary read, then delegates to `buildSummary`, which pulls in `getNextBillingDate`, `toMonthlyCost`, `toYearlyCost` from `billing.service.js`.
+
+**GRAPH view:** `subscription.service.js` (8 symbols, inDegree 1, outDegree 1) imports `billing.service.js`, `AppError`, the `Subscription` model, validators and constants. `summary.service.js` (4 symbols) imports both `billing.service.js` and `subscription.service.js`, so the summary flow is: route → controller → `getSummary` → `syncTrialConversions` → `Subscription.updateMany` → `buildSummary` → billing functions → JSON response. The directory graph shows `server/src/routes` → `server/src/controllers` → `server/src/services` → `server/src/models`.
+
+**What we found :** the conversion is persisted to MongoDB, not just presented — `GET /api/subscriptions` and `GET /api/summary` both flip an expired trial to active and set `startDate` to `trialEndsAt`, and a follow-up `findById` confirms the stored document changed. Covered by integration tests at `server/tests/integration/subscriptions.test.js:337` ("lazy trial auto-conversion") plus unit tests in `billing.edge.test.js`. Because conversion runs on both read paths, any change to trial logic must be re-checked against both endpoints.
+
+#### Reflection
+
+Code0's GRAPH and FUNCTIONS features helped me better understand the structure of the appliction from the beginning and especially as it started to expand into a deeper repository. I was able to understand dependencies between individual files, functions and the tests scripts. Being able to debug effectively, remove unnecessary code logic and improve maintaibility are the things codezero helped me out most in.
 
 ## Features in detail
 
