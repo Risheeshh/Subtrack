@@ -42,6 +42,20 @@ test('summarizes active spend, trials, categories, and sorted alerts', () => {
         reminderDaysBefore: 3,
       },
       {
+        _id: 'recently-paid',
+        name: 'Recently Paid',
+        amount: 50,
+        billingCycle: BILLING_CYCLE.MONTHLY,
+        lastPaidAt: today,
+      },
+      {
+        _id: 'older-paid',
+        name: 'Older Paid',
+        amount: 50,
+        billingCycle: BILLING_CYCLE.MONTHLY,
+        lastPaidAt: new Date(2024, 0, 1),
+      },
+      {
         _id: 'trial-soon',
         name: 'Trial Soon',
         category: 'Education',
@@ -84,6 +98,10 @@ test('summarizes active spend, trials, categories, and sorted alerts', () => {
   assert.equal(summary.activeCount, 2);
   assert.equal(summary.trialCount, 2);
   assert.equal(summary.pendingAfterTrials, 120);
+  assert.deepEqual(
+    summary.recentlyPaid.map(({ name }) => name),
+    ['Recently Paid'],
+  );
   assert.deepEqual(summary.byCategory, [
     { category: 'Entertainment', monthly: 100, count: 1 },
     { category: 'Music', monthly: 52, count: 1 },
@@ -126,4 +144,37 @@ test('summarizes active spend, trials, categories, and sorted alerts', () => {
       },
     ],
   );
+});
+
+test('omits paid billings from upcoming alerts and lists recent payments', () => {
+  const today = new Date(2024, 2, 1, 12);
+  const dueDate = futureDay(1, today);
+  const summary = buildSummary(
+    [
+      {
+        _id: 'paid-active',
+        name: 'Paid subscription',
+        category: 'Entertainment',
+        amount: 100,
+        billingCycle: BILLING_CYCLE.MONTHLY,
+        startDate: dueDate,
+        paidThrough: dueDate,
+        lastPaidAt: today,
+        status: SUBSCRIPTION_STATUS.ACTIVE,
+        reminderDaysBefore: 3,
+      },
+    ],
+    today,
+  );
+
+  assert.equal(summary.alerts.length, 0);
+  assert.deepEqual(summary.recentlyPaid, [
+    {
+      subscriptionId: 'paid-active',
+      name: 'Paid subscription',
+      amount: 100,
+      billingCycle: BILLING_CYCLE.MONTHLY,
+      paidAt: today,
+    },
+  ]);
 });

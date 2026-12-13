@@ -3,8 +3,8 @@ import {
   SUBSCRIPTION_STATUS,
 } from '../constants/subscription.constants.js';
 import {
-  getNextBillingDate,
   toMonthlyCost,
+  withBillingFields,
 } from './billing.service.js';
 import AppError from '../utils/AppError.js';
 import Subscription from '../models/Subscription.js';
@@ -92,8 +92,8 @@ export async function listSubscriptions(userId, filters) {
         toMonthlyCost(right.amount, right.billingCycle);
     } else {
       comparison =
-        getNextBillingDate(left.startDate, left.billingCycle, today).getTime() -
-        getNextBillingDate(right.startDate, right.billingCycle, today).getTime();
+        withBillingFields(left, today).nextBillingDate.getTime() -
+        withBillingFields(right, today).nextBillingDate.getTime();
     }
 
     return (
@@ -135,6 +135,10 @@ export async function updateSubscription(userId, subscriptionId, changes) {
     ...changes,
   });
 
+  if ('startDate' in changes || 'billingCycle' in changes) {
+    subscription.paidThrough = undefined;
+  }
+
   subscription.set(updatedValues);
   await subscription.save();
 
@@ -173,6 +177,43 @@ export async function updateSubscriptionStatus(
   }
 
   subscription.status = status;
+  await subscription.save();
+
+  return subscription;
+}
+
+/**
+ * Marks the current or first paid billing period as externally paid.
+ */
+export async function markSubscriptionPaid(userId, subscriptionId, now = new Date()) {
+  const subscription = await getSubscription(userId, subscriptionId);
+
+  if (
+    ![
+      SUBSCRIPTION_STATUS.ACTIVE,
+      SUBSCRIPTION_STATUS.TRIAL,
+    ].includes(subscription.status)
+  ) {
+    throw new AppError(
+      'Only active subscriptions and trials can be marked paid',
+      400,
+    );
+  }
+
+  if (subscription.status === SUBSCRIPTION_STATUS.TRIAL) {
+    subscription.status = SUBSCRIPTION_STATUS.ACTIVE;
+    subscription.startDate = subscription.trialEndsAt;
+    subscription.paidThrough = subscription.trialEndsAt;
+  } else {
+    const billingFields = withBillingFields(subscription, now);
+    if (billingFields.isPaid) {
+      throw new AppError('This billing period is already marked paid', 409);
+    }
+
+    subscription.paidThrough = billingFields.nextBillingDate;
+  }
+
+  subscription.lastPaidAt = now;
   await subscription.save();
 
   return subscription;

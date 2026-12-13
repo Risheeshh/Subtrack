@@ -74,6 +74,12 @@ const subscriptionSchema = new mongoose.Schema(
     cancelledAt: {
       type: Date,
     },
+    paidThrough: {
+      type: Date,
+    },
+    lastPaidAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

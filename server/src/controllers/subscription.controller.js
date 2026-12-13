@@ -65,6 +65,18 @@ export async function updateSubscriptionStatus(req, res) {
   });
 }
 
+export async function markSubscriptionPaid(req, res) {
+  const subscription = await subscriptionService.markSubscriptionPaid(
+    req.user.id,
+    req.validated.params.id,
+  );
+
+  res.json({
+    success: true,
+    data: withBillingFields(subscription),
+  });
+}
+
 export async function deleteSubscription(req, res) {
   await subscriptionService.deleteSubscription(
     req.user.id,

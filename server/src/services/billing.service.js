@@ -1,4 +1,5 @@
 import {
+  addDays,
   addMonths,
   addWeeks,
   addYears,
@@ -7,7 +8,10 @@ import {
   differenceInCalendarYears,
   startOfDay,
 } from 'date-fns';
-import { BILLING_CYCLE } from '../constants/subscription.constants.js';
+import {
+  BILLING_CYCLE,
+  SUBSCRIPTION_STATUS,
+} from '../constants/subscription.constants.js';
 
 const DAYS_PER_WEEK = 7;
 const WEEKS_PER_YEAR = 52;
@@ -114,15 +118,32 @@ export function withBillingFields(subscription, today = new Date()) {
     typeof subscription.toObject === 'function'
       ? subscription.toObject()
       : subscription;
-  const nextBillingDate = getNextBillingDate(
+  const scheduledBillingDate = getNextBillingDate(
     data.startDate,
     data.billingCycle,
     today,
   );
+  const paidThrough = data.paidThrough
+    ? new Date(data.paidThrough)
+    : undefined;
+  const isPaid =
+    [SUBSCRIPTION_STATUS.ACTIVE, SUBSCRIPTION_STATUS.TRIAL].includes(
+      data.status,
+    ) &&
+    paidThrough &&
+    paidThrough >= scheduledBillingDate;
+  const nextBillingDate = isPaid
+    ? getNextBillingDate(
+        data.startDate,
+        data.billingCycle,
+        addDays(startOfDay(paidThrough), 1),
+      )
+    : scheduledBillingDate;
   const monthlyCost = toMonthlyCost(data.amount, data.billingCycle);
 
   return {
     ...data,
+    isPaid: Boolean(isPaid),
     nextBillingDate,
     daysUntilNextBilling: daysUntil(nextBillingDate, today),
     monthlyCost,

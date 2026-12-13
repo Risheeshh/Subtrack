@@ -4,6 +4,7 @@ import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import app from '../../src/app.js';
 import Subscription from '../../src/models/Subscription.js';
+import { getNextBillingDate } from '../../src/services/billing.service.js';
 import User from '../../src/models/User.js';
 import {
   cancelledSub,
@@ -219,6 +220,23 @@ describe('PATCH /api/subscriptions/:id — update', () => {
     expect(dataOf(fetched)).toMatchObject({ name: 'Spotify Family', amount: 1499 });
   });
 
+  it('clears paid-through state when the billing schedule changes', async () => {
+    const paidThrough = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    await Subscription.findByIdAndUpdate(spotifyId, {
+      paidThrough,
+      lastPaidAt: new Date(),
+    });
+
+    const res = await patch(`/api/subscriptions/${spotifyId}`, tokenA).send({
+      billingCycle: 'monthly',
+    });
+
+    expect(res.status).toBe(200);
+    const stored = await Subscription.findById(spotifyId);
+    expect(stored.paidThrough).toBeUndefined();
+    expect(stored.lastPaidAt).toBeInstanceOf(Date);
+  });
+
   it('does not clobber reminderDaysBefore when it is not sent (regression)', async () => {
     // spotify.reminderDaysBefore is 7. A PATCH that omits the field must
     // not reset it to the create-default of 3.
@@ -334,6 +352,82 @@ describe('PATCH /api/subscriptions/:id/status — transitions', () => {
   it('rejects transition to trial with 400 (not a valid transition target)', async () => {
     const res = await setStatus('trial');
     expect(res.status).toBe(400);
+  });
+});
+
+describe('POST /api/subscriptions/:id/paid', () => {
+  it('marks an active billing period paid and advances the anchored cycle', async () => {
+    const startDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    const subscription = await Subscription.create({
+      ...netflix,
+      startDate,
+      user: userAId,
+    });
+    const dueDate = getNextBillingDate(
+      startDate,
+      subscription.billingCycle,
+      new Date(),
+    );
+
+    const res = await post(`/api/subscriptions/${subscription._id}/paid`, tokenA);
+
+    expect(res.status).toBe(200);
+    expect(dataOf(res).isPaid).toBe(true);
+    expect(new Date(dataOf(res).paidThrough).getTime()).toBe(dueDate.getTime());
+    expect(new Date(dataOf(res).nextBillingDate).getTime()).toBe(
+      getNextBillingDate(
+        startDate,
+        subscription.billingCycle,
+        new Date(dueDate.getTime() + 24 * 60 * 60 * 1000),
+      ).getTime(),
+    );
+
+    const stored = await Subscription.findById(subscription._id);
+    expect(stored.lastPaidAt).toBeInstanceOf(Date);
+    expect(stored.paidThrough.getTime()).toBe(dueDate.getTime());
+  });
+
+  it('converts a trial to active when subscribed and anchors at trial end', async () => {
+    const subscription = await Subscription.create({
+      ...trialActive,
+      user: userAId,
+    });
+
+    const res = await post(`/api/subscriptions/${subscription._id}/paid`, tokenA);
+
+    expect(res.status).toBe(200);
+    expect(dataOf(res)).toMatchObject({ status: 'active', isPaid: true });
+    expect(new Date(dataOf(res).startDate).getTime()).toBe(
+      new Date(trialActive.trialEndsAt).getTime(),
+    );
+    expect(new Date(dataOf(res).paidThrough).getTime()).toBe(
+      new Date(trialActive.trialEndsAt).getTime(),
+    );
+  });
+
+  it('rejects duplicate payment marks for the current period', async () => {
+    const subscription = await Subscription.create({
+      ...netflix,
+      user: userAId,
+    });
+
+    const first = await post(`/api/subscriptions/${subscription._id}/paid`, tokenA);
+    const duplicate = await post(`/api/subscriptions/${subscription._id}/paid`, tokenA);
+
+    expect(first.status).toBe(200);
+    expect(duplicate.status).toBe(409);
+  });
+
+  it('rejects payment marks for paused subscriptions', async () => {
+    const subscription = await Subscription.create({
+      ...pausedSub,
+      user: userAId,
+    });
+
+    const res = await post(`/api/subscriptions/${subscription._id}/paid`, tokenA);
+
+    expect(res.status).toBe(400);
+    expect(dataOf(res)).toBeUndefined();
   });
 });
 
@@ -464,6 +558,42 @@ describe('GET /api/summary — dashboard totals and alerts', () => {
     expect(alerts.some((a) => a.name === cancelledSub.name)).toBe(false);
   });
 
+  it('returns only the caller\'s payments from the last 30 days, newest first', async () => {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await Subscription.create({
+      ...netflix,
+      name: 'Recent payment',
+      user: userAId,
+      lastPaidAt: new Date(),
+    });
+    await Subscription.create({
+      ...spotify,
+      name: 'Earlier recent payment',
+      user: userAId,
+      lastPaidAt: yesterday,
+    });
+    await Subscription.create({
+      ...spotify,
+      name: 'Older payment',
+      user: userAId,
+      lastPaidAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
+    });
+    await Subscription.create({
+      ...mealKit,
+      name: 'Other user payment',
+      user: userBId,
+      lastPaidAt: new Date(),
+    });
+
+    const res = await get('/api/summary', tokenA);
+
+    expect(res.status).toBe(200);
+    expect(dataOf(res).recentlyPaid.map(({ name }) => name)).toEqual([
+      'Recent payment',
+      'Earlier recent payment',
+    ]);
+  });
+
   it('requires authentication', async () => {
     const res = await agent.get('/api/summary');
     expect(res.status).toBe(401);
@@ -498,6 +628,14 @@ describe('cross-user ownership isolation (userB vs userA\'s subscription)', () =
       status: 'cancelled',
     });
     expect(res.status).toBe(404);
+  });
+
+  it('POST /paid returns 404 and leaves the record unpaid', async () => {
+    const res = await post(`/api/subscriptions/${ownedId}/paid`, tokenB);
+    expect(res.status).toBe(404);
+
+    const stored = await Subscription.findById(ownedId);
+    expect(stored.lastPaidAt).toBeUndefined();
   });
 
   it('DELETE returns 404 and the record survives', async () => {

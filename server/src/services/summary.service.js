@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from 'date-fns';
 import {
   ALERT_SEVERITY,
   ALERT_TYPE,
@@ -5,12 +6,14 @@ import {
 } from '../constants/subscription.constants.js';
 import {
   daysUntil,
-  getNextBillingDate,
   toMonthlyCost,
   toYearlyCost,
+  withBillingFields,
 } from './billing.service.js';
 import { syncTrialConversions } from './subscription.service.js';
 import Subscription from '../models/Subscription.js';
+
+const RECENT_PAYMENT_WINDOW_DAYS = 30;
 
 function createAlert(subscription, type, date, daysLeft) {
   return {
@@ -70,11 +73,7 @@ export function buildSummary(subscriptions, today = new Date()) {
       categoryTotal.count += 1;
       categories.set(subscription.category, categoryTotal);
 
-      const nextBillingDate = getNextBillingDate(
-        subscription.startDate,
-        subscription.billingCycle,
-        today,
-      );
+      const nextBillingDate = withBillingFields(subscription, today).nextBillingDate;
       addAlertIfUpcoming(
         alerts,
         subscription,
@@ -104,6 +103,31 @@ export function buildSummary(subscriptions, today = new Date()) {
       left.name.localeCompare(right.name),
   );
 
+  const recentlyPaid = subscriptions
+    .filter((subscription) => {
+      if (!subscription.lastPaidAt) {
+        return false;
+      }
+
+      const daysSincePaid = differenceInCalendarDays(
+        today,
+        subscription.lastPaidAt,
+      );
+      return daysSincePaid >= 0 && daysSincePaid <= RECENT_PAYMENT_WINDOW_DAYS;
+    })
+    .sort(
+      (left, right) =>
+        new Date(right.lastPaidAt).getTime() -
+        new Date(left.lastPaidAt).getTime(),
+    )
+    .map((subscription) => ({
+      subscriptionId: subscription._id.toString(),
+      name: subscription.name,
+      amount: subscription.amount,
+      billingCycle: subscription.billingCycle,
+      paidAt: subscription.lastPaidAt,
+    }));
+
   return {
     subscriptionCount: subscriptions.length,
     ...totals,
@@ -111,6 +135,7 @@ export function buildSummary(subscriptions, today = new Date()) {
       left.category.localeCompare(right.category),
     ),
     alerts,
+    recentlyPaid,
   };
 }
 

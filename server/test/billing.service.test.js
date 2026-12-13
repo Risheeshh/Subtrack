@@ -81,6 +81,46 @@ test('adds computed fields while preserving source values', () => {
   assert.equal(subscription.daysUntilNextBilling, 30);
 });
 
+test('advances paid billing without losing the original month-end anchor', () => {
+  const subscription = withBillingFields(
+    {
+      name: 'Month-end subscription',
+      amount: 25,
+      billingCycle: BILLING_CYCLE.MONTHLY,
+      startDate: new Date(2024, 0, 31),
+      status: 'active',
+      paidThrough: new Date(2024, 2, 31),
+    },
+    new Date(2024, 2, 1),
+  );
+
+  assert.equal(subscription.isPaid, true);
+  assert.equal(
+    subscription.nextBillingDate.getTime(),
+    new Date(2024, 3, 30).getTime(),
+  );
+});
+
+test('expires the paid marker after the paid-through date passes', () => {
+  const subscription = withBillingFields(
+    {
+      name: 'Monthly subscription',
+      amount: 25,
+      billingCycle: BILLING_CYCLE.MONTHLY,
+      startDate: new Date(2024, 0, 31),
+      status: 'active',
+      paidThrough: new Date(2024, 2, 31),
+    },
+    new Date(2024, 3, 1),
+  );
+
+  assert.equal(subscription.isPaid, false);
+  assert.equal(
+    subscription.nextBillingDate.getTime(),
+    new Date(2024, 3, 30).getTime(),
+  );
+});
+
 test('rejects invalid billing cycles and dates', () => {
   assert.throws(() => toMonthlyCost(1, 'daily'), TypeError);
   assert.throws(

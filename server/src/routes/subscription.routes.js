@@ -41,6 +41,11 @@ router.patch(
   validate(subscriptionStatusSchema),
   asyncHandler(subscriptionController.updateSubscriptionStatus),
 );
+router.post(
+  '/:id/paid',
+  validate(subscriptionIdSchema, 'params'),
+  asyncHandler(subscriptionController.markSubscriptionPaid),
+);
 router.delete(
   '/:id',
   validate(subscriptionIdSchema, 'params'),
