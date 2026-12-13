@@ -18,6 +18,17 @@ export async function login(req, res) {
   });
 }
 
+export async function googleSignIn(req, res) {
+  const session = await authService.googleSignIn(
+    req.validated.body.credential,
+  );
+
+  res.json({
+    success: true,
+    data: session,
+  });
+}
+
 export async function getCurrentUser(req, res) {
   const user = await authService.getCurrentUser(req.user.id);
 

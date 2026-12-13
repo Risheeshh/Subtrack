@@ -4,7 +4,11 @@ import * as authController from '../controllers/auth.controller.js';
 import authenticate from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { loginSchema, registerSchema } from '../validators/auth.validators.js';
+import {
+  googleSignInSchema,
+  loginSchema,
+  registerSchema,
+} from '../validators/auth.validators.js';
 
 const router = Router();
 const authRateLimit = rateLimit({
@@ -27,6 +31,11 @@ router.post(
   asyncHandler(authController.register),
 );
 router.post('/login', validate(loginSchema), asyncHandler(authController.login));
+router.post(
+  '/google',
+  validate(googleSignInSchema),
+  asyncHandler(authController.googleSignIn),
+);
 router.get('/me', authenticate, asyncHandler(authController.getCurrentUser));
 
 export default router;

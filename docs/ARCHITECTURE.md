@@ -48,11 +48,11 @@ The summary route authenticates the request and passes `req.user.id` to `getSumm
 
 ## Configuration and infrastructure
 
-`server/src/config/env.js` loads dotenv and validates `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGIN` with Zod. Invalid configuration throws before the HTTP listener is opened. `server/src/config/db.js` owns the Mongoose connection.
+`server/src/config/env.js` loads dotenv and validates `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_ORIGIN`, and the optional `GOOGLE_CLIENT_ID` with Zod. Invalid configuration throws before the HTTP listener is opened. `server/src/config/db.js` owns the Mongoose connection.
 
 `client/src/api/client.js` reads `VITE_API_URL`, attaches the saved bearer token to requests, and on a 401 removes that token and redirects the browser to `/login`. `client/src/api/auth.js`, `subscriptions.js`, and `summary.js` keep resource endpoint calls separate from page components.
 
-`client/src/context/AuthContext.jsx` restores the saved session with `/auth/me`, owns login/register/logout state, and exposes retryable restore errors. `ProtectedRoute` holds private views behind session restoration and redirects guests to `/login`. The access token is stored in browser `localStorage`, which persists across refreshes but is available to JavaScript.
+`client/src/context/AuthContext.jsx` restores the saved session with `/auth/me`, owns login/register/Google sign-in/logout state, and exposes retryable restore errors. Google Identity Services returns an ID token to the client; the server verifies its signature, audience, and verified email before issuing the same JWT session as password auth. `ProtectedRoute` holds private views behind session restoration and redirects guests to `/login`. The access token is stored in browser `localStorage`, which persists across refreshes but is available to JavaScript.
 
 `LoginPage` and `RegisterPage` use shared `FormField` controls and `authForm` validation/error helpers. Their submit actions call the auth context, which persists successful sessions and routes authenticated users into the protected application.
 

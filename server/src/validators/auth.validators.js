@@ -19,3 +19,9 @@ export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1),
 });
+
+export const googleSignInSchema = z
+  .object({
+    credential: z.string().min(1).max(8192),
+  })
+  .strict();

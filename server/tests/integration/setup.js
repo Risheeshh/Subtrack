@@ -24,6 +24,10 @@ if (!process.env.MONGODB_URI) {
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.env.JWT_SECRET = 'integration-test-secret-do-not-use-in-production';
 }
+if (!process.env.GOOGLE_CLIENT_ID) {
+  process.env.GOOGLE_CLIENT_ID =
+    'test-google-client.apps.googleusercontent.com';
+}
 
 let mongod;
 

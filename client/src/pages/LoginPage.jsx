@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FormField from '../components/FormField.jsx';
+import GoogleSignInButton from '../components/GoogleSignInButton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
   getServerErrorMessage,
@@ -9,7 +10,7 @@ import {
 } from '../utils/authForm.js';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { googleSignIn, login } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -49,6 +50,19 @@ export default function LoginPage() {
       navigate('/dashboard', { replace: true });
     } catch (error) {
       setErrors(getServerFieldErrors(error));
+      setFormError(getServerErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleGoogleSignIn(credential) {
+    setIsSubmitting(true);
+    setFormError('');
+    try {
+      await googleSignIn(credential);
+      navigate('/dashboard', { replace: true });
+    } catch (error) {
       setFormError(getServerErrorMessage(error));
     } finally {
       setIsSubmitting(false);
@@ -98,6 +112,13 @@ export default function LoginPage() {
           {isSubmitting ? 'Signing in...' : 'Log in'}
         </button>
       </form>
+      <GoogleSignInButton
+        disabled={isSubmitting}
+        onCredential={handleGoogleSignIn}
+        onError={() =>
+          setFormError('Google sign-in could not be completed. Please try again.')
+        }
+      />
       <p className="mt-6 text-center text-sm text-slate-600">
         New to SubTrack?{' '}
         <Link className="font-semibold text-indigo-700 hover:text-indigo-800" to="/register">

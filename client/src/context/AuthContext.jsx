@@ -56,6 +56,15 @@ export function AuthProvider({ children }) {
     [establishSession],
   );
 
+  const googleSignIn = useCallback(
+    async (credential) => {
+      const session = await authApi.googleSignIn(credential);
+      establishSession(session);
+      return session.user;
+    },
+    [establishSession],
+  );
+
   const restoreSession = useCallback(async () => {
     const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
 
@@ -137,6 +146,7 @@ export function AuthProvider({ children }) {
       sessionError,
       login,
       register,
+      googleSignIn,
       logout,
       retrySession,
     }),
@@ -147,6 +157,7 @@ export function AuthProvider({ children }) {
       sessionError,
       login,
       register,
+      googleSignIn,
       logout,
       retrySession,
     ],

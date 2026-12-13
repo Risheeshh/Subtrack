@@ -27,7 +27,7 @@ curl.exe -i http://localhost:5000/api/health
 
 ## Authentication
 
-All three endpoints are subject to a limit of 10 requests per 15 minutes. Authentication errors use the standard error envelope.
+All four endpoints are subject to a limit of 10 requests per 15 minutes. Authentication errors use the standard error envelope.
 
 ### `POST /api/auth/register`
 
@@ -61,6 +61,22 @@ Success (`201`):
 ```
 
 Invalid fields return `400` with field details. Existing email returns `409`.
+
+### `POST /api/auth/google`
+
+Request:
+
+```json
+{
+  "credential": "<google-id-token>"
+}
+```
+
+The server verifies the ID token against `GOOGLE_CLIENT_ID` and requires a
+verified Google email. A new passwordless account is created when needed; an
+existing account with the same verified email is linked. Success (`200`)
+returns the same `{ token, user }` session as login. Invalid credentials or an
+unverified email return `401`; an unset server client ID returns `503`.
 
 ### `POST /api/auth/login`
 
@@ -131,7 +147,7 @@ Optional query parameters:
 | `sort` | `nextBilling` (default), `cost`, `name` |
 | `order` | `asc` (default), `desc` |
 
-Returns `200` with `data` as an array. Each item includes persisted fields plus computed `nextBillingDate`, `daysUntilNextBilling`, `monthlyCost`, and `yearlyCost`.
+Returns `200` with `data` as an array. Each item includes persisted fields plus computed `nextBillingDate`, `daysUntilNextBilling`, `monthlyCost`, `yearlyCost`, and `isPaid`. `lastPaidAt` and `paidThrough` record payment history and the covered billing date.
 
 `sort=cost` compares monthly-equivalent cost; `sort=nextBilling` compares the computed renewal dates. Values are calculated from the original `startDate` anchor and are not stored in MongoDB.
 
@@ -183,6 +199,16 @@ Changes status and cancellation metadata:
 
 Allowed statuses are `active`, `paused`, and `cancelled`. Cancelling sets `cancelledAt`; activating clears it. A cancelled subscription must be reactivated before it can be paused. Generic `PATCH /:id` cannot change status. Success (`200`) returns the updated subscription. Invalid status returns `400`; missing/foreign IDs return `404`.
 
+### `POST /api/subscriptions/:id/paid`
+
+Marks the current active billing period as externally paid and advances the
+next billing date by one cycle while preserving its original billing anchor.
+For a trial, the action subscribes the user, activates the subscription, and
+starts billing at `trialEndsAt`. The response includes the updated
+`nextBillingDate`, `paidThrough`, `lastPaidAt`, and `isPaid`. Repeating a mark
+for an already-paid period returns `409`; paused or cancelled subscriptions
+return `400`; missing and foreign-owned subscriptions return `404`.
+
 ### `DELETE /api/subscriptions/:id`
 
 Deletes an owned record and returns `200`:
@@ -233,12 +259,21 @@ Success (`200`):
         "amount": 299,
         "severity": "soon"
       }
+    ],
+    "recentlyPaid": [
+      {
+        "subscriptionId": "<subscription-id>",
+        "name": "Video Plan",
+        "amount": 299,
+        "billingCycle": "monthly",
+        "paidAt": "2026-12-13T00:00:00.000Z"
+      }
     ]
   }
 }
 ```
 
-`subscriptionCount` includes every subscription status for the authenticated user. Only active subscriptions contribute to current totals and `byCategory`. Trials are excluded from current spend and included in `pendingAfterTrials` as a monthly equivalent. Paused and cancelled subscriptions are excluded. Alerts include active renewal dates and trial end dates within their reminder window; they are sorted by `daysLeft`. Severity is `urgent` for 0-1 days and `soon` for more than 1 day.
+`subscriptionCount` includes every subscription status for the authenticated user. Only active subscriptions contribute to current totals and `byCategory`. Trials are excluded from current spend and included in `pendingAfterTrials` as a monthly equivalent. Paused and cancelled subscriptions are excluded. Alerts include active renewal dates and trial end dates within their reminder window; paid billing dates are advanced before alert calculation. They are sorted by `daysLeft`. Severity is `urgent` for 0-1 days and `soon` for more than 1 day. `recentlyPaid` includes all of the caller's subscriptions marked paid during the last 30 days, newest first.
 
 Manual check:
 

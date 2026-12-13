@@ -50,8 +50,10 @@ SubTrack helps people track recurring subscriptions and free trials, see their t
 ## Features
 
 - Account registration, login, and private user sessions.
-- Subscription and free-trial management.
+- Email/password and Google sign-in.
+- Subscription and free-trial management, including externally paid billing periods.
 - Monthly and yearly spending summaries, category breakdowns, and upcoming alerts.
+- A dashboard card for subscriptions paid in the last 30 days.
 - Responsive dashboard and subscription-management interface.
 
 ## Tech stack
@@ -106,7 +108,11 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Set `MONGODB_URI` and `JWT_SECRET` in `server/.env`. Start MongoDB, then run the server and client in separate terminals:
+Set `MONGODB_URI` and `JWT_SECRET` in `server/.env`. To enable Google sign-in,
+set the same Google OAuth web client ID as `GOOGLE_CLIENT_ID` in `server/.env`
+and `VITE_GOOGLE_CLIENT_ID` in `client/.env`; allow `http://localhost:5173` as
+an authorized JavaScript origin in Google Cloud. Start MongoDB, then run the
+server and client in separate terminals:
 
 ```powershell
 cd server
@@ -146,8 +152,10 @@ The email and password are required; the name and currency default to `SubTrack 
 | `JWT_SECRET` | Server | Secret used to sign access tokens |
 | `JWT_EXPIRES_IN` | Server | Access token lifetime |
 | `CLIENT_ORIGIN` | Server | Allowed browser origin for CORS |
+| `GOOGLE_CLIENT_ID` | Server | Google OAuth web client ID used to verify ID tokens |
 | `NODE_ENV` | Server | Runtime environment |
 | `VITE_API_URL` | Client | API base URL |
+| `VITE_GOOGLE_CLIENT_ID` | Client | Public Google OAuth web client ID used by Google Identity Services |
 | `SEED_NAME` | Server seed command | Optional demo account name |
 | `SEED_EMAIL` | Server seed command | Required email for the seed account |
 | `SEED_PASSWORD` | Server seed command | Required password; validated using registration rules |

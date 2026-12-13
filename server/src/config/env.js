@@ -8,6 +8,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
+  GOOGLE_CLIENT_ID: z.string().default(''),
 });
 
 const result = envSchema.safeParse(process.env);
