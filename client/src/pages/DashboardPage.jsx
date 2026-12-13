@@ -8,7 +8,7 @@ import { formatCurrency, formatDate, formatDaysUntil } from '../utils/format.js'
 
 function SummaryCard({ label, value, detail }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="app-card rounded-xl border p-5">
       <p className="text-sm font-medium text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
       {detail && <p className="mt-1 text-sm text-slate-500">{detail}</p>}
@@ -20,7 +20,7 @@ function UpcomingAlerts({ alerts, currency }) {
   return (
     <section
       aria-labelledby="upcoming-alerts-title"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="app-card rounded-xl border p-5"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -84,13 +84,13 @@ export default function DashboardPage() {
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
             Your subscriptions at a glance
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Dashboard</h1>
+          <h1 className="mt-1 text-3xl font-bold text-slate-900">Dashboard</h1>
         </div>
         <Link
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200 hover:bg-indigo-700"
           to="/subscriptions"
         >
           Manage subscriptions
@@ -102,7 +102,7 @@ export default function DashboardPage() {
       ) : error ? (
         <ErrorState message={error} onRetry={refresh} />
       ) : summary.subscriptionCount === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="app-card rounded-2xl border p-8 text-center">
           <h2 className="text-xl font-semibold text-slate-900">
             Start tracking your subscriptions
           </h2>

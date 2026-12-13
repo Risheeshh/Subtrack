@@ -145,22 +145,22 @@ export default function SubscriptionsPage() {
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
             Your recurring costs
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
+          <h1 className="mt-1 text-3xl font-bold text-slate-900">
             Subscriptions
           </h1>
         </div>
         <Link
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200 hover:bg-indigo-700"
           to="/subscriptions/new"
         >
           Add subscription
         </Link>
       </div>
 
-      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="app-card mb-6 rounded-xl border p-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <label className="block text-sm font-medium text-slate-700">
             Search by name

@@ -22,7 +22,7 @@ export default function SpendingByCategoryChart({ categories, currency }) {
   return (
     <section
       aria-labelledby="category-spending-title"
-      className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="app-card min-w-0 rounded-xl border p-5"
     >
       <h2
         className="text-lg font-semibold text-slate-900"

@@ -71,12 +71,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+    <section className="app-card auth-panel my-auto mx-auto w-full max-w-md rounded-2xl border p-6 sm:p-8">
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
         Start tracking
       </p>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900">Create your account</h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <h1 className="mt-2 text-3xl font-bold text-slate-900">Create your account</h1>
+      <p className="mt-2 text-sm leading-6 text-slate-600">
         Keep subscriptions and trial endings in one place.
       </p>
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>

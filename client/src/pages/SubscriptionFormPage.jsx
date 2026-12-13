@@ -93,16 +93,16 @@ export default function SubscriptionFormPage() {
   return (
     <section className="mx-auto max-w-3xl">
       <Link
-        className="text-sm font-semibold text-indigo-700 hover:text-indigo-800"
+        className="mb-1 inline-flex text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900"
         to="/subscriptions"
       >
         &larr; Back to subscriptions
       </Link>
       <div className="mb-6 mt-4">
-        <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">
           {isEditing ? 'Update your details' : 'Add a recurring cost'}
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">
+        <h1 className="mt-1 text-3xl font-bold text-slate-900">
           {isEditing ? 'Edit subscription' : 'New subscription'}
         </h1>
       </div>

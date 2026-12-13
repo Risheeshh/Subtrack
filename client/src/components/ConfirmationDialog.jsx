@@ -28,7 +28,7 @@ export default function ConfirmationDialog({
     <dialog
       aria-describedby="confirmation-message"
       aria-labelledby="confirmation-title"
-      className="w-[calc(100%-2rem)] max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50"
+      className="app-card w-[calc(100%-2rem)] max-w-md rounded-2xl border p-0 shadow-2xl backdrop:bg-slate-900/40"
       onCancel={(event) => {
         event.preventDefault();
         onCancel();

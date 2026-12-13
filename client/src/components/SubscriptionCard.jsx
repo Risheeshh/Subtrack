@@ -45,7 +45,7 @@ export default function SubscriptionCard({
       : 'bg-indigo-50 text-indigo-700';
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="app-card rounded-xl border p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
