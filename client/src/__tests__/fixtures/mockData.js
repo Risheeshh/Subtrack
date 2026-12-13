@@ -239,6 +239,22 @@ export const mockSummary = {
       severity: 'soon',
     },
   ],
+  recentlyPaid: [
+    {
+      subscriptionId: '65f1a2b3c4d5e6f708192a09',
+      name: 'Paid subscription sample',
+      amount: 220,
+      billingCycle: 'monthly',
+      paidAt: daysFromNowISO(-2),
+    },
+    {
+      subscriptionId: '65f1a2b3c4d5e6f708192a0a',
+      name: 'Earlier payment sample',
+      amount: 1500,
+      billingCycle: 'yearly',
+      paidAt: daysFromNowISO(-6),
+    },
+  ],
 };
 
 export const mockEmptySummary = {
@@ -250,6 +266,7 @@ export const mockEmptySummary = {
   pendingAfterTrials: 0,
   byCategory: [],
   alerts: [],
+  recentlyPaid: [],
 };
 
 /** Axios-shaped server error, as read by getServerErrorMessage(). */

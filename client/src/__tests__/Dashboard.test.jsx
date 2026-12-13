@@ -119,6 +119,21 @@ describe('DashboardPage', () => {
     expect(screen.getByText(inr(450))).toBeInTheDocument();
   });
 
+  it('shows all recent payment entries with paid dates and amounts', async () => {
+    getSummary.mockResolvedValue(mockSummary);
+
+    renderDashboard();
+
+    expect(await screen.findByText('Recently paid')).toBeInTheDocument();
+    expect(
+      screen.getByText('Payments marked in the last 30 days'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Paid subscription sample')).toBeInTheDocument();
+    expect(screen.getByText('Earlier payment sample')).toBeInTheDocument();
+    expect(screen.getByText(inr(220))).toBeInTheDocument();
+    expect(screen.getByText(inr(1500))).toBeInTheDocument();
+  });
+
   it('retries the request when Try again is clicked after an error', async () => {
     getSummary
       .mockRejectedValueOnce(mockServerError)

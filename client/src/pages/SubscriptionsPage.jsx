@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   deleteSubscription,
+  markSubscriptionPaid,
   updateSubscriptionStatus,
 } from '../api/subscriptions.js';
 import ConfirmationDialog from '../components/ConfirmationDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ErrorState from '../components/ErrorState.jsx';
+import StatusGuide from '../components/StatusGuide.jsx';
 import Spinner from '../components/Spinner.jsx';
 import SubscriptionCard from '../components/SubscriptionCard.jsx';
 import Toast from '../components/Toast.jsx';
@@ -66,6 +68,25 @@ export default function SubscriptionsPage() {
     setIsMutating(true);
     try {
       await saveStatus(subscription, status);
+    } catch (requestError) {
+      setToast({ message: getServerErrorMessage(requestError), type: 'error' });
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const markPaid = async (subscription) => {
+    setIsMutating(true);
+    try {
+      const updatedSubscription = await markSubscriptionPaid(subscription._id);
+      replaceSubscription(updatedSubscription);
+      setToast({
+        message:
+          subscription.status === SUBSCRIPTION_STATUS.TRIAL
+            ? `${subscription.name} subscribed.`
+            : `${subscription.name} marked as paid.`,
+        type: 'success',
+      });
     } catch (requestError) {
       setToast({ message: getServerErrorMessage(requestError), type: 'error' });
     } finally {
@@ -159,6 +180,8 @@ export default function SubscriptionsPage() {
           Add subscription
         </Link>
       </div>
+
+      <StatusGuide />
 
       <div className="app-card mb-6 rounded-xl border p-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -270,6 +293,7 @@ export default function SubscriptionsPage() {
               currency={user.currency}
               isDisabled={isMutating}
               key={subscription._id}
+              onMarkPaid={markPaid}
               onDelete={(selectedSubscription) =>
                 setPendingAction({
                   type: 'delete',

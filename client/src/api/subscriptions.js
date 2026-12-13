@@ -27,6 +27,11 @@ export async function updateSubscriptionStatus(id, status) {
   return response.data.data;
 }
 
+export async function markSubscriptionPaid(id) {
+  const response = await apiClient.post(`/subscriptions/${id}/paid`);
+  return response.data.data;
+}
+
 export async function deleteSubscription(id) {
   const response = await apiClient.delete(`/subscriptions/${id}`);
   return response.data.data;

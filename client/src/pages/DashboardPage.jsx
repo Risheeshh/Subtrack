@@ -4,7 +4,12 @@ import Spinner from '../components/Spinner.jsx';
 import SpendingByCategoryChart from '../components/SpendingByCategoryChart.jsx';
 import useSummary from '../hooks/useSummary.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { formatCurrency, formatDate, formatDaysUntil } from '../utils/format.js';
+import {
+  formatBillingCycle,
+  formatCurrency,
+  formatDate,
+  formatDaysUntil,
+} from '../utils/format.js';
 
 function SummaryCard({ label, value, detail }) {
   return (
@@ -68,6 +73,57 @@ function UpcomingAlerts({ alerts, currency }) {
                   {formatCurrency(alert.amount, currency)}
                 </span>
               </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function RecentlyPaid({ payments, currency }) {
+  return (
+    <section
+      aria-labelledby="recently-paid-title"
+      className="app-card mt-6 rounded-xl border p-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2
+            className="text-lg font-semibold text-slate-900"
+            id="recently-paid-title"
+          >
+            Recently paid
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Payments marked in the last 30 days
+          </p>
+        </div>
+        <span className="payment-history-mark" aria-hidden="true">
+          ✓
+        </span>
+      </div>
+      {payments.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-500">
+          No subscriptions have been marked paid recently.
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-slate-100">
+          {payments.map((payment) => (
+            <li
+              className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              key={payment.subscriptionId}
+            >
+              <div>
+                <p className="font-medium text-slate-900">{payment.name}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Paid {formatDate(payment.paidAt)} ·{' '}
+                  {formatBillingCycle(payment.billingCycle).toLowerCase()}
+                </p>
+              </div>
+              <span className="text-sm font-semibold text-slate-700">
+                {formatCurrency(payment.amount, currency)}
+              </span>
             </li>
           ))}
         </ul>
@@ -145,6 +201,10 @@ export default function DashboardPage() {
             />
             <UpcomingAlerts alerts={summary.alerts} currency={user.currency} />
           </div>
+          <RecentlyPaid
+            currency={user.currency}
+            payments={summary.recentlyPaid}
+          />
         </>
       )}
     </section>

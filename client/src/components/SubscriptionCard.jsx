@@ -34,6 +34,7 @@ const statusActions = {
 export default function SubscriptionCard({
   currency,
   isDisabled,
+  onMarkPaid,
   onDelete,
   onStatusChange,
   subscription,
@@ -43,6 +44,7 @@ export default function SubscriptionCard({
     daysUntil <= 1
       ? 'bg-rose-50 text-rose-700'
       : 'bg-indigo-50 text-indigo-700';
+  const canMarkPaid = [STATUS.ACTIVE, STATUS.TRIAL].includes(subscription.status);
 
   return (
     <article className="app-card rounded-xl border p-5">
@@ -53,14 +55,21 @@ export default function SubscriptionCard({
           </h2>
           <p className="mt-1 text-sm text-slate-500">{subscription.category}</p>
         </div>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
-            statusStyles[subscription.status] ??
-            'bg-slate-100 text-slate-700'
-          }`}
-        >
-          {subscription.status}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+              statusStyles[subscription.status] ??
+              'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {subscription.status}
+          </span>
+          {canMarkPaid && subscription.isPaid && (
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+              Paid
+            </span>
+          )}
+        </div>
       </div>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -89,6 +98,16 @@ export default function SubscriptionCard({
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
+        {canMarkPaid && !subscription.isPaid && (
+          <button
+            className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={isDisabled}
+            onClick={() => onMarkPaid(subscription)}
+            type="button"
+          >
+            {subscription.status === STATUS.TRIAL ? 'Subscribed' : 'Mark paid'}
+          </button>
+        )}
         <Link
           className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           to={`/subscriptions/${subscription._id}/edit`}

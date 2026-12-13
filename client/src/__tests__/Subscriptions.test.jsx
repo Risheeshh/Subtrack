@@ -7,6 +7,7 @@ import { formatCurrency } from '../utils/format.js';
 import {
   mockCancelledSub,
   mockNetflix,
+  mockPausedSub,
   mockSpotify,
   mockSubscriptions,
   mockTrialActive,
@@ -16,6 +17,7 @@ import {
 vi.mock('../api/subscriptions.js', () => ({
   getSubscriptions: vi.fn(),
   deleteSubscription: vi.fn(),
+  markSubscriptionPaid: vi.fn(),
   updateSubscriptionStatus: vi.fn(),
 }));
 
@@ -26,6 +28,7 @@ vi.mock('../context/AuthContext.jsx', () => ({
 import {
   deleteSubscription,
   getSubscriptions,
+  markSubscriptionPaid,
   updateSubscriptionStatus,
 } from '../api/subscriptions.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -44,6 +47,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   useAuth.mockReturnValue({ user: mockUser });
   deleteSubscription.mockResolvedValue({ deleted: true });
+  markSubscriptionPaid.mockImplementation(async (id) => ({
+    ...mockNetflix,
+    _id: id,
+    isPaid: true,
+    lastPaidAt: new Date().toISOString(),
+    nextBillingDate: '2027-01-01T00:00:00.000Z',
+    paidThrough: mockNetflix.nextBillingDate,
+  }));
   updateSubscriptionStatus.mockResolvedValue({});
 });
 
@@ -91,11 +102,97 @@ describe('SubscriptionsPage — list rendering', () => {
     expect(await screen.findByText('No subscriptions yet')).toBeInTheDocument();
     expect(screen.getByText(/Add a subscription or free trial/)).toBeInTheDocument();
   });
+
+  it('explains subscription statuses and actions when the guide opens', async () => {
+    const user = userEvent.setup();
+    getSubscriptions.mockResolvedValue([]);
+
+    renderPage();
+
+    const guideButton = await screen.findByRole('button', {
+      name: /A quick guide to your subscription labels/,
+    });
+    expect(guideButton).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(guideButton);
+
+    expect(guideButton).toHaveAttribute('aria-expanded', 'true');
+    for (const label of [
+      'Active',
+      'Trial',
+      'Activate',
+      'Reactivate',
+      'Paid',
+      'Cancelled',
+      'Paused',
+    ]) {
+      expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
+    }
+  });
 });
 
 describe('SubscriptionsPage — filters and search hit the API', () => {
   beforeEach(() => {
     getSubscriptions.mockResolvedValue(mockSubscriptions);
+  });
+
+  describe('SubscriptionsPage — external payment tracking', () => {
+    it('marks an active billing period paid and updates the card', async () => {
+      const user = userEvent.setup();
+      getSubscriptions.mockResolvedValue([mockNetflix]);
+
+      renderPage();
+
+      const card = (await screen.findByText('Netflix')).closest('article');
+      await user.click(
+        within(card).getByRole('button', { name: 'Mark paid' }),
+      );
+
+      await waitFor(() =>
+        expect(markSubscriptionPaid).toHaveBeenCalledWith(mockNetflix._id),
+      );
+      expect(await within(card).findByText('Paid')).toBeInTheDocument();
+      expect(
+        within(card).queryByRole('button', { name: 'Mark paid' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Netflix marked as paid.')).toBeInTheDocument();
+    });
+
+    it('shows Subscribed for trials and converts the card to paid active', async () => {
+      const user = userEvent.setup();
+      getSubscriptions.mockResolvedValue([mockTrialActive]);
+      markSubscriptionPaid.mockResolvedValue({
+        ...mockTrialActive,
+        status: 'active',
+        isPaid: true,
+        lastPaidAt: new Date().toISOString(),
+      });
+
+      renderPage();
+
+      const card = (await screen.findByText('MasterClass Trial')).closest('article');
+      await user.click(
+        within(card).getByRole('button', { name: 'Subscribed' }),
+      );
+
+      await waitFor(() =>
+        expect(markSubscriptionPaid).toHaveBeenCalledWith(mockTrialActive._id),
+      );
+      expect(await within(card).findByText('Paid')).toBeInTheDocument();
+      expect(within(card).getByText('active', { selector: 'span' })).toBeInTheDocument();
+      expect(screen.getByText('MasterClass Trial subscribed.')).toBeInTheDocument();
+    });
+
+    it('does not offer payment actions for paused or cancelled subscriptions', async () => {
+      getSubscriptions.mockResolvedValue([mockPausedSub, mockCancelledSub]);
+
+      renderPage();
+
+      expect(await screen.findByText('Audible')).toBeInTheDocument();
+      expect(screen.getByText('NordVPN')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Subscribed' })).not.toBeInTheDocument();
+    });
   });
 
   it('passes the initial params and refetches when the status filter changes', async () => {
